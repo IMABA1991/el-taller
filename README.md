@@ -26,6 +26,7 @@ Arrancás con un préstamo de tu tío y una máquina de tazas, competís con tu 
 - Pantalla: cantidades a producir que se ajustan manteniendo apretado o escribiendo el número, semana animada que no se desplaza sola (oportunidades en amarillo, desastres en rojo) y secciones que se achican con +/−.
 - Gráficos y efectos: escena del taller que cambia con el lugar, las máquinas y el equipo (animada); mapa de Argentina con las provincias pintadas según la reputación de cada local y camiones en camino; la plata que salta cuando cambia, sonidos cortos (con botón para silenciar) y un resumen semanal más visual.
 - La partida se guarda en el navegador y, con cuenta (Google o email y contraseña, v0.41), también en la nube (Firebase), junto con el ranking.
+- **Música (v0.43):** un tema por etapa generado en código (cumbia, chacarera, rock nacional, ritmo latino, lounge y cumbia espacial), jingles y tensión cuando un rival está cerca; botón 🎵 aparte. `herramientas`: `renderizarTema()` en `js/musica.js` arma unos segundos de un tema para escucharlo sin jugar.
 - **Modo online (v0.42):** salas privadas de hasta 5 jugadores con código; cada uno juega a su ritmo con el mismo arranque, la misma inflación y el mismo dólar; tabla en vivo, noticias de los logros de los demás y tope de 15 años.
 - **v0.41:** inicio de sesión con email, tres tercerizadoras (Don Chicho, El Rulo y Ricotta Premium), seis rasgos nuevos de encargados y gerentes, y la cara del gerente de filial.
 

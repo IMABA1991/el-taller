@@ -36,6 +36,7 @@ import {
 } from './nube.js';
 import { imagen } from './arte.js';
 import { sonido, sonidoDeEvento, alternarSonido, sonidoActivo, flotar, contar } from './efectos.js';
+import { alternarMusica, musicaActiva, musicaPara, jingle } from './musica.js';
 import { escenaTaller, maquinasDeLaEscena } from './escena.js';
 import { mapaPais, leyendaMapa, datosMapaSemana, animadorMapa, duracionDiaMapa, mapaSudamerica, mapaMundo } from './mapa.js';
 
@@ -626,6 +627,7 @@ function pantallaFinOnline() {
 // ---------- Pantalla: inicio ----------
 function pantallaInicio() {
   pantallaActual = 'inicio';
+  musicaPara('ciudad');
   const guardada = cargar();
   const esperando = !estadoNube().listo;
   app.innerHTML = `
@@ -641,12 +643,14 @@ function pantallaInicio() {
     ${avisoNube ? `<div class="tarjeta tio"><p>${avisoNube}</p></div>` : ''}
     <button class="boton secundario" id="jugarOnline" ${esperando ? 'disabled' : ''}>🌐 Jugar online</button>
     <button class="boton secundario" id="verRanking" ${esperando ? 'disabled' : ''}>🏆 Ranking</button>
+    <div class="alterna" style="justify-content:center;margin:6px 0"><button type="button" class="chico" id="musicaInicio">🎵 Música: ${musicaActiva() ? 'sí' : 'no'}</button></div>
     ${bloqueCuenta()}
   `;
   avisoNube = '';
   conectarCuenta();
   document.getElementById('verRanking').onclick = () => pantallaRanking(() => pantallaInicio());
   document.getElementById('jugarOnline').onclick = () => pantallaOnline();
+  document.getElementById('musicaInicio').onclick = () => { alternarMusica(); pantallaInicio(); };
   document.getElementById('nueva').onclick = () => {
     if (guardada && !confirmarReinicio) {
       confirmarReinicio = true;
@@ -786,7 +790,7 @@ function bloqueEncabezado(e, extra = '') {
   return `<div class="encabezado">
       <div class="fila principal">
         <span class="plata">${plata(e.plata)}</span>
-        <span class="botones-cabecera"><button class="sonido-boton" id="sonidoBoton" aria-label="${sonidoActivo() ? 'Silenciar' : 'Activar sonido'}">${sonidoActivo() ? '🔊' : '🔇'}</button><button class="menu-boton" id="menuBoton" aria-label="Menú">⋮</button></span>
+        <span class="botones-cabecera"><button class="sonido-boton ${musicaActiva() ? '' : 'apagado'}" id="musicaBoton" aria-label="${musicaActiva() ? 'Apagar la música' : 'Prender la música'}">🎵</button><button class="sonido-boton" id="sonidoBoton" aria-label="${sonidoActivo() ? 'Silenciar' : 'Activar sonido'}">${sonidoActivo() ? '🔊' : '🔇'}</button><button class="menu-boton" id="menuBoton" aria-label="Menú">⋮</button></span>
       </div>
       <div class="rep-cabecera" title="${cab.titulo}">
         <span class="rep-num">${cab.ico} <b>${Math.floor(cab.valor)}</b><small>${cab.de}</small></span>
@@ -910,6 +914,8 @@ function conectarMenu() {
   document.getElementById('menuBoton').onclick = () => { menuAbierto = !menuAbierto; confirmarReinicio = false; refrescar(); };
   const sb = document.getElementById('sonidoBoton');
   if (sb) sb.onclick = () => { alternarSonido(); refrescar(); };
+  const mb = document.getElementById('musicaBoton');
+  if (mb) mb.onclick = () => { alternarMusica(); refrescar(); };
   // La plata que salta: si cambió desde la última vez que la viste
   const pl = app.querySelector('.encabezado .plata');
   if (partida && pl && plataVista !== null && partida.plata !== plataVista) {
@@ -2305,7 +2311,10 @@ function pantallaResumen(r) {
   contar(document.getElementById('resNeto'), neto, (n) => `${n >= 0 ? '+' : '−'}${plata(Math.abs(Math.round(n)))}`);
   const tipos = r.eventos.map((ev) => ev.tipo);
   setTimeout(() => {
-    if (r.hito && !['quiebra', 'extincion', 'perdisteProvincia', 'perdistePais', 'perdisteSudamerica'].includes(r.hito)) sonido('logro');
+    if (r.hito === 'mejorDelEspacio') jingle('final');
+    else if (r.hito && ['quiebra', 'extincion', 'perdisteProvincia', 'perdistePais', 'perdisteSudamerica'].includes(r.hito)) jingle('perdio');
+    else if (r.hito && r.hito !== 'tope') jingle('gano');
+    if (!musicaActiva() && r.hito && !['quiebra', 'extincion', 'perdisteProvincia', 'perdistePais', 'perdisteSudamerica'].includes(r.hito)) sonido('logro');
     else if (tipos.includes('desastre')) sonido('desastre');
     else sonido(neto >= 0 ? 'cobro' : 'gasto');
   }, 250);
@@ -2458,7 +2467,20 @@ function pantallaQuiebra() {
   finalConSala();
 }
 
+// Música (v0.43): un tema por etapa y tensión cuando un rival está por alcanzarte
+function temaMusica(e) {
+  if (!e) return ['ciudad', false];
+  if (enEspacio(e)) return ['espacio', Boolean(e.espacio?.vence && e.espacio.vence - e.semana <= 3)];
+  if (enMundo(e)) return ['mundo', false];
+  if (e.meta === 'sudamerica') return ['sudamerica', Object.values(e.sud?.rivales || {}).some((x) => (x.visible || 0) >= 95)];
+  if (e.meta === 'pais') return ['pais', (e.pais?.topa?.visible || 0) >= 95];
+  if (e.meta === 'provincia') return ['provincia', (e.traicio?.visible || 0) >= 85];
+  return ['ciudad', false];
+}
+function ponerMusica() { const [t, x] = temaMusica(partida); musicaPara(t, x); }
+
 function siguientePantalla() {
+  ponerMusica();
   if (partida.online) { escucharSalaOnline(partida.online.sala); avisoNoticiasOnline(); }
   if (partida.fin === 'tope') pantallaFinOnline();
   else if (partida.fin === 'quiebra') pantallaQuiebra();

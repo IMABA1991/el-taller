@@ -395,3 +395,4 @@ ol.ranking .valor { flex: none; font-variant-numeric: tabular-nums; }
 .form-email label { display: grid; gap: 4px; font-size: 0.9rem; }
 .form-email input { min-height: 44px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 10px; font-size: 1rem; }
 button.chico.enlace { border: none; background: none; text-decoration: underline; padding: 4px 0; justify-self: start; }
+.sonido-boton.apagado { opacity: 0.35; }
