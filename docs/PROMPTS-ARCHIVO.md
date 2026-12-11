@@ -186,3 +186,47 @@ Ilustración isométrica a 30 grados, estilo maqueta de juguete con colores plan
 ```
 Ilustración isométrica a 30 grados, estilo maqueta de juguete con colores planos y cálidos, luz desde arriba a la izquierda, sombras suaves de un tono, contornos suaves, vista desde la esquina inferior izquierda, un solo objeto centrado y aislado, fondo blanco liso, sin texto ni letras. Una pila de cajas de cartón cerradas con mercadería, algunas con cinta de embalar.
 ```
+
+---
+
+## Hechas el 11/12/2026 (v0.40): Sudamérica, el mundo y el espacio
+
+Generadas por Claude en Gemini (cuenta amoresublimacion@gmail.com): las planas en el cuaderno **Juego plano**, y las isométricas en la conversación "Maqueta Isométrica de Habitación" del cuaderno **Juego isométrico**.
+
+### Caricatura plana
+
+
+**Logo de El Continental (el diario de Sudamérica)** → `el-continental.png`
+```
+Ilustración vectorial plana estilo caricatura, colores vivos y planos, contornos suaves sin línea negra gruesa, sombras simples de un solo tono, un solo elemento centrado, fondo blanco liso, sin texto ni letras. Un diario doblado de ficción con un globo terráqueo chico que muestra Sudamérica en la tapa, y un par de columnas de líneas grises en lugar de letras. Que no se parezca a ningún diario real.
+```
+
+**Contenedor (para el mapa de Sudamérica)** → `mapa-barco.png`
+```
+Ilustración vectorial plana estilo caricatura, colores vivos y planos, contornos suaves sin línea negra gruesa, sombras simples de un solo tono, un solo elemento centrado, fondo blanco liso, sin texto ni letras. Un barco de carga chico y regordete visto de costado, mirando hacia la derecha, con tres contenedores de colores apilados y una ola chiquita adelante. Formas simples que se entiendan aunque se vea muy chico.
+```
+
+**Traje espacial** → `traje.png`
+```
+Ilustración vectorial plana estilo caricatura, colores vivos y planos, contornos suaves sin línea negra gruesa, sombras simples de un solo tono, un solo elemento centrado, fondo blanco liso, sin texto ni letras. Un traje espacial colgado de una percha, pensado para un alienígena: tiene tres mangas, un casco con forma de gota y un estampado sublimado de colores con estrellas. Simpático, no de terror.
+```
+
+**Alienígena cliente** → `alien.png`
+```
+Ilustración vectorial plana estilo caricatura, colores vivos y planos, contornos suaves sin línea negra gruesa, sombras simples de un solo tono, humor tierno, un solo personaje centrado de cuerpo entero, fondo blanco liso, sin texto ni letras. Un alienígena verde claro, petiso y regordete, con tres brazos y dos antenas, en calzoncillos y muy avergonzado, tapándose con los brazos porque no tiene qué ponerse. Que dé risa, no miedo.
+```
+
+---
+
+### Isométrico
+
+
+**Sublimadora interplanetaria** → `iso-interplanetaria.png`
+```
+Ilustración isométrica a 30 grados, estilo maqueta de juguete con colores planos y cálidos, luz desde arriba a la izquierda, sombras suaves de un tono, contornos suaves, vista desde la esquina inferior izquierda, un solo objeto centrado y aislado, fondo blanco liso, sin texto ni letras. Una máquina de sublimación enorme y futurista, la más grande de la fábrica: cuerpo plateado y violeta, un cilindro de calandra que brilla con luz celeste, una antena parabólica chica arriba, luces de colores en un panel al frente y una pila de telas plateadas saliendo por un costado. Tiene que verse más importante que todas las demás máquinas.
+```
+
+**Planta industrial grande** → `lugar-planta-grande.png`
+```
+Ilustración isométrica a 30 grados, estilo maqueta de juguete con colores planos y cálidos, luz desde arriba a la izquierda, sombras suaves de un tono, contornos suaves, vista desde la esquina inferior izquierda, fondo blanco liso, sin texto ni letras. Una planta industrial grande vacía vista como maqueta: piso gris claro en forma de rombo con líneas de seguridad amarillas y negras, dos paredes altas al fondo con ventanales grandes y un puente grúa amarillo cruzando arriba, dos chimeneas que se asoman afuera y un portón grande. Se tiene que ver más amplia e importante que la planta pequeña. El centro del piso libre.
+```

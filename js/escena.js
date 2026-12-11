@@ -5,14 +5,14 @@ import { MAQUINAS, PRODUCTOS, NOMBRES_FEMENINOS } from './data.js';
 const RUTA = 'assets/iso/';
 // Tamaño de cada imagen (ancho, alto) en píxeles
 const TAM = {
-  'iso-bordado': [600, 527], 'iso-cajas': [385, 506], 'iso-calandra': [600, 580], 'iso-celular': [383, 571],
+  'iso-bordado': [600, 527], 'iso-interplanetaria': [600, 552], 'iso-cajas': [385, 506], 'iso-calandra': [600, 580], 'iso-celular': [383, 571],
   'iso-corcho': [420, 559], 'iso-costura': [600, 527], 'iso-empleada': [246, 675], 'iso-empleado': [297, 669],
   'iso-gorras': [557, 659], 'iso-lelo': [219, 676], 'iso-pc': [548, 558], 'iso-plancha1m': [600, 682],
   'iso-plancha30': [557, 659], 'iso-puerta': [261, 547], 'iso-tazas': [557, 660], 'iso-vos-hombre': [217, 662],
   'iso-vos-mujer': [238, 675],
-  'lugar-casa': [824, 679], 'lugar-chico': [808, 673], 'lugar-galpon': [837, 698], 'lugar-grande': [828, 682], 'lugar-planta': [832, 689],
+  'lugar-casa': [824, 679], 'lugar-chico': [808, 673], 'lugar-galpon': [837, 698], 'lugar-grande': [828, 682], 'lugar-planta': [832, 689], 'lugar-planta-grande': [832, 689],
 };
-const LUGARES = { casa: 'lugar-casa', chico: 'lugar-chico', grande: 'lugar-grande', galpon: 'lugar-galpon', planta: 'lugar-planta' };
+const LUGARES = { casa: 'lugar-casa', chico: 'lugar-chico', grande: 'lugar-grande', galpon: 'lugar-galpon', planta: 'lugar-planta', plantaGrande: 'lugar-planta-grande' };
 
 // El piso de los cinco lugares ocupa casi el mismo rombo: atrás (B), izquierda (L), derecha (R) y adelante (F).
 const PISO = { B: [400, 305], L: [28, 472], R: [786, 470], F: [404, 640] };
@@ -29,8 +29,7 @@ const ALTO = {
   tazas: 132, gorras: 132, plancha30: 132, plancha1m: 146, calandra: 140, costura: 116, bordado: 124, interplanetaria: 150,
   pc: 104, celular: 44, cajas: 70, puerta: 205, corcho: 130, persona: 128,
 };
-// La sublimadora interplanetaria usa, por ahora, la calandra teñida de violeta (hasta que tenga su dibujo)
-const IMG_MAQ = { tazas: 'iso-tazas', gorras: 'iso-gorras', plancha30: 'iso-plancha30', plancha1m: 'iso-plancha1m', calandra: 'iso-calandra', costura: 'iso-costura', bordado: 'iso-bordado', interplanetaria: 'iso-calandra' };
+const IMG_MAQ = { tazas: 'iso-tazas', gorras: 'iso-gorras', plancha30: 'iso-plancha30', plancha1m: 'iso-plancha1m', calandra: 'iso-calandra', costura: 'iso-costura', bordado: 'iso-bordado', interplanetaria: 'iso-interplanetaria' };
 
 function escapar(t) {
   return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -84,7 +83,7 @@ export function escenaTaller(e, { zona = null, alertas = new Set(), fantasmas = 
     const v = [0.3, 0.58, 0.86][k];
     const [x, y] = punto(u, v);
     const tiene = e.maquinas[m];
-    const p = pieza(IMG_MAQ[m], x, y, ALTO[m], { clase: `${tiene ? 'esc-maquina' : 'esc-fantasma'}${m === 'interplanetaria' ? ' esc-espacial' : ''}` });
+    const p = pieza(IMG_MAQ[m], x, y, ALTO[m], { clase: tiene ? 'esc-maquina' : 'esc-fantasma' });
     const mas = tiene ? '' : `<g transform="translate(${x.toFixed(1)},${(p.caja[1] + p.caja[3] * 0.45).toFixed(1)})"><circle r="17" fill="#fff" stroke="#1f2a44" stroke-width="3"/><text y="9" font-size="26" font-weight="800" text-anchor="middle" fill="#1f2a44">+</text></g>`;
     agregar(m, u, v, p.svg, p.caja, mas);
   });

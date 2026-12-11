@@ -994,7 +994,7 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 - [x] Darle uso al 30% del diseñador deportivo: clubes de barrio con diseño propio (5.3).
 - [ ] Encargados: más adelante, más variedad de rasgos según cómo se juegue.
 - [x] Revisar el balance de la plata en el país: la caja se usa en Sudamérica (filiales), el mundo (aperturas y equipamiento) y la sublimadora interplanetaria.
-- [ ] Ilustraciones de Sudamérica, el mundo y el espacio (prompts en `docs/PROMPTS.md`: El Continental, gerente, contenedor, traje, alienígena y la sublimadora isométrica).
+- [x] Ilustraciones de Sudamérica, el mundo y el espacio: El Continental, contenedor (mapa), traje espacial, alienígena, sublimadora interplanetaria y planta industrial grande (isométricas). Queda opcional la cara del gerente de filial.
 - [ ] Inicio de sesión con email y contraseña.
 - [ ] Modo online: cantidad de jugadores, duración de la partida.
 
@@ -1009,6 +1009,6 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 5. Agregar modo online.
 6. Arte y gráficos.
 
-**Estado del juego publicado (v0.40): el juego completo.** Se juega de la ciudad al espacio: Sudamérica (filiales, Niko y Ardidos, exclusividades, dólar, aduana, licitaciones de primera, planta grande), el mundo (8 sucursales en 3 niveles con el socio, equipamiento, producto regional, eventos) y la misión espacial (sublimadora interplanetaria, 1.500 trajes, pruebas, dos finales). La simulación completa (`tests/final.js`) llega al final en unas 470 semanas (unos 9 años de juego). Pendiente: modo online, inicio de sesión con email, ilustraciones de las etapas nuevas.
+**Estado del juego publicado (v0.40): el juego completo.** Se juega de la ciudad al espacio: Sudamérica (filiales, Niko y Ardidos, exclusividades, dólar, aduana, licitaciones de primera, planta grande), el mundo (8 sucursales en 3 niveles con el socio, equipamiento, producto regional, eventos) y la misión espacial (sublimadora interplanetaria, 1.500 trajes, pruebas, dos finales). La simulación completa (`tests/final.js`) llega al final en unas 470 semanas (unos 9 años de juego). Pendiente: modo online e inicio de sesión con email.
 
 **Estado del juego publicado (v0.20):** se juegan la ciudad, la provincia y **el país**. Al arrancar elegís provincia y municipio. En el país: locales por provincia con encargados (aprendiz, junior, senior y diez rasgos), alquileres según la población, pedidos a 2 semanas con traslado (avión, flete o un amigo con auto, y pérdidas en el camino), reputación por local y promedio nacional, Lelo gerente comercial, publicidad de marca, Topa (99 a los 2 años y 4 meses, 100 a los 2 años y medio), cuatro marcas que atacan locales con sus defensas, InfoArg, eventos de marca con impulso, ofertas esporádicas, clubes de barrio y empresas con tope de 3 por semana, licitaciones de segunda con requisitos rotativos y especiales, Niko y Ardidos, estaciones de costura y bordado, costureros, bordadores, Recursos Humanos, galpón y planta industrial pequeña, la S.A. y perder el país (vuelve Traicio). **Simulación (v0.20, 40 partidas por modo):** aprovechando los eventos de marca, el país se gana en ~85 semanas (80-90); sin aprovecharlos, Topa gana siempre (a las 130 semanas el jugador va por 85 de reputación). Lo siguiente es Sudamérica.

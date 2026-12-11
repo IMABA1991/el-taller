@@ -387,6 +387,5 @@ ol.ranking .valor { flex: none; font-variant-numeric: tabular-nums; }
 .mision .suave { color: #c9c5f0; }
 .mision .barra { background: rgba(255, 255, 255, .15); }
 .final-espacio { text-align: center; font-size: 3rem; margin: 10px 0; }
-.escena image.esc-maquina.esc-espacial { filter: hue-rotate(210deg) saturate(1.5) brightness(1.05); }
-.escena .zona.elegida image.esc-maquina.esc-espacial { filter: hue-rotate(210deg) saturate(1.5) drop-shadow(0 0 3px #f5c518) drop-shadow(0 0 8px #f5c518); }
 .mapa.mapa-sa .prov.seleccionada { stroke-width: 1.2; }
+.final-img img { height: 140px; width: auto; margin: 0 6px; vertical-align: bottom; }

@@ -1138,6 +1138,7 @@ function bloqueEspacio(e) {
   const pe = puedeEntregar(e);
   return `<div class="tarjeta mision">
       <h2>🚀 Misión espacial</h2>
+      <div class="con-avatar">${imagen('traje')}<span class="suave">Los alienígenas esperan sus trajes.</span></div>
       <p>Trajes hechos: <strong>${e.stock.traje || 0} de ${x.trajes}</strong>. Plazo: ${faltan <= 0 ? '<strong>se entregan esta semana</strong>' : `${faltan} semana${faltan === 1 ? '' : 's'}`}. Se hacen el sábado en la sublimadora (${Math.round(horasPorUnidad(e, 'traje') * 60)} min cada uno, entre vos y tus operarios).</p>
       <div class="barra"><span style="width:${pct(((e.stock.traje || 0) / x.trajes) * 100)}"></span></div>
       <p>${x.mostrado === null ? 'Todavía no probaste ningún traje: no sabés cuánto cumplen.' : `Última prueba: cumplen el <strong>${x.mostrado}%</strong> de las especificaciones (después corregiste los moldes).`} Hace falta el ${ESPACIO.aprobar}%.</p>
@@ -2161,7 +2162,7 @@ function pantallaFinalEspacio(gano) {
   const x = e.espacio || {};
   const f = x.final || {};
   app.innerHTML = gano ? `
-    <div class="final-espacio">👽🚀👕</div>
+    <div class="final-espacio">${imagen('alienCuerpo', 'final-img')}${imagen('traje', 'final-img')}</div>
     <h1>¡Sos ${e.genero === 'mujer' ? 'la mejor' : 'el mejor'} del espacio! 🏆</h1>
     <div class="tarjeta">
       <p>Los alienígenas desfilan por la galaxia con los trajes de ${nombreDelTaller(e)}: cumplen el ${f.calidad}% de sus especificaciones. Sos ${e.genero === 'mujer' ? 'la creadora' : 'el creador'} de la moda interplanetaria.</p>

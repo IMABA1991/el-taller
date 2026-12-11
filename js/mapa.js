@@ -283,7 +283,7 @@ export function mapaSudamerica(e, { seleccion = null } = {}) {
     const [x2, y2] = c[d];
     const espejo = x2 < x1 ? ' transform="scale(-1,1)"' : '';
     return `<path d="M${x1},${y1} L${x2},${y2}" stroke="#1f2a44" stroke-width="1" stroke-dasharray="3 3" opacity=".35" fill="none"/>
-      <g transform="translate(${x1},${y1})"><g${espejo}><image href="${CARPETA}mapa-camion.png" x="-11" y="-7" width="22" height="14"/></g><animateMotion dur="${(3 + i * 0.3).toFixed(1)}s" begin="${(i * 0.4).toFixed(1)}s" repeatCount="indefinite" path="M0,0 L${(x2 - x1).toFixed(1)},${(y2 - y1).toFixed(1)}"/></g>`;
+      <g transform="translate(${x1},${y1})"><g${espejo}><image href="${CARPETA}mapa-barco.png" x="-12" y="-7" width="24" height="15"/></g><animateMotion dur="${(3 + i * 0.3).toFixed(1)}s" begin="${(i * 0.4).toFixed(1)}s" repeatCount="indefinite" path="M0,0 L${(x2 - x1).toFixed(1)},${(y2 - y1).toFixed(1)}"/></g>`;
   }).join('');
   return `<svg class="mapa mapa-sa" viewBox="-4 -14 ${MAPA_SA.w + 8} ${MAPA_SA.h + 18}" role="img" aria-label="Mapa de tus filiales en Sudamérica" xmlns="http://www.w3.org/2000/svg">${paises}${pines}${base}${vehiculos}</svg>`;
 }
