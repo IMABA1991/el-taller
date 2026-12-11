@@ -1,6 +1,6 @@
 # El Taller — Documento de diseño del juego
 
-> Versión 0.33 · Reglas en definición
+> Versión 0.40 · El juego completo, de la ciudad al espacio
 > Juego web por turnos, para jugar solo, contra bots o online.
 
 ---
@@ -28,7 +28,7 @@ Simulador de emprendedor de sublimación con humor argentino. Arrancás sin nada
   - No se muestra el porcentaje de error: solo "cuanta más experiencia tengas, menos errores vas a cometer".
   - **Merma mensual:** si hay stock guardado, una vez por mes se pierde un producto (gotera, se cayó de la mesa, lo regalaste en un cumpleaños que te olvidaste, el perro, tu vieja se lo regaló a la vecina...). Por eso conviene sacar el sobrante en la feria.
 - **Guardado (v0.32):** la partida se guarda siempre en el navegador. Si entrás con tu **cuenta de Google** (botón en la pantalla de inicio), además se sube a la nube (como mucho cada 15 segundos y al cerrar o esconder la página) y la seguís desde la PC o el celular. Al entrar se compara con lo que ya hay en la nube: si la copia más nueva es también la más avanzada, se sigue esa sin preguntar; si no, el juego muestra las dos (semana, meta, plata y fecha) y elegís con cuál seguir. Sin cuenta se juega igual. Desde navegadores de adentro de apps (Instagram, Facebook) Google no deja entrar: el juego avisa que hay que abrirlo en Chrome o Safari.
-- **Ranking (v0.33):** botón **🏆 Ranking** en el inicio y en el menú ⋮. Cuatro rankings: **Más ganó** (ganancia de toda la partida), **Más facturó** (todo lo vendido), **Más rápido** (semanas desde el arranque hasta ganar la ciudad, la provincia o el país; menos es mejor) y **Más lejos** (etapa alcanzada y reputación). La plata va en **pesos de enero del año 1** (descontada la inflación con el índice de costos), para comparar partidas cortas y largas. Cuenta la **mejor marca** de cada jugador en cada ranking, aunque empiece otra partida. Para aparecer hay que entrar con Google y elegir un **apodo** (3 a 20 letras, con filtro de palabras feas; no se muestra el nombre ni el email); se puede cambiar o dejar de aparecer. Se ve el top 50 y tu puesto. Las marcas se suben junto con la partida. Plan gratis: los números los calcula el juego de cada jugador y las reglas de Firestore rechazan valores imposibles (ciudad en menos de 15 semanas, provincia en menos de 40, país en menos de 80, más de $60 M por semana, etc.); no es a prueba de alguien que sepa programar. Las partidas de antes de la v0.33 empiezan a contar desde que se actualizan, y las etapas que ya habían ganado no entran en "Más rápido".
+- **Ranking (v0.33, ampliado en la v0.40):** botón **🏆 Ranking** en el inicio y en el menú ⋮. Cuatro rankings: **Más ganó** (ganancia de toda la partida), **Más facturó** (todo lo vendido), **Más rápido** (semanas desde el arranque hasta ganar la ciudad, la provincia, el país, Sudamérica, el mundo o el espacio; menos es mejor) y **Más lejos** (etapa alcanzada: ciudad, provincia, país, Sudamérica, mundo, misión espacial o juego ganado; con la reputación de esa etapa, el progreso del mundo o el % de la última prueba de los trajes). La plata va en **pesos de enero del año 1** (descontada la inflación con el índice de costos), para comparar partidas cortas y largas. Cuenta la **mejor marca** de cada jugador en cada ranking, aunque empiece otra partida. Para aparecer hay que entrar con Google y elegir un **apodo** (3 a 20 letras, con filtro de palabras feas; no se muestra el nombre ni el email); se puede cambiar o dejar de aparecer. Se ve el top 50 y tu puesto. Las marcas se suben junto con la partida. Plan gratis: los números los calcula el juego de cada jugador y las reglas de Firestore rechazan valores imposibles (ciudad en menos de 15 semanas, provincia en menos de 40, país en menos de 80, Sudamérica en menos de 150, mundo en menos de 220, espacio en menos de 225, más de $300 M por semana, etc.; copia en `docs/firestore.rules`); no es a prueba de alguien que sepa programar. Las partidas de antes de la v0.33 empiezan a contar desde que se actualizan, y las etapas que ya habían ganado no entran en "Más rápido".
 - **Inicio de sesión:** con cuenta de Google (hecho, v0.32). Email y contraseña, más adelante.
 - **Diseño pensado primero para celular** (pantalla vertical, botones grandes); en la PC funciona igual.
 - **Servidor:** Firebase, plan gratuito Spark, proyecto `el-taller-38851` de la cuenta ventas@amoresublimacion.com.ar (Authentication con Google + Firestore en Santiago de Chile). El juego sigue publicado en GitHub Pages (dominio autorizado `imaba1991.github.io`); Firebase solo guarda las cuentas y las partidas, en `partidas/{uid}`. Las reglas de Firestore dejan que cada jugador lea y escriba solo su propia partida.
@@ -135,7 +135,9 @@ Terminaste el secundario en diciembre y no sabés qué hacer. En las fiestas hab
 | Ciudad | Tu primo (misma ciudad, competencia endeble) |
 | Provincia | **Traicio Nero**, de **Talleres Judas**: ex empleado de Lelo que se independizó; es el mejor de otra ciudad de tu provincia (ver 2.4) |
 | País | **Topa** (la líder, la de toda la vida) y otras cuatro marcas que atacan tus locales (ver 5.4) |
-| Sudamérica | Las grandes marcas deportivas internacionales (nombres paródicos). **Niko** y **Ardidos** ya asoman en el país, solo en las licitaciones |
+| Sudamérica | **Niko** y **Ardidos**, las grandes marcas deportivas (nombres y logos paródicos): suben despacio y firman exclusividades con los comercios (ver 5.6). En el país solo asoman en las licitaciones |
+| Mundo | No hay una marca rival: la pelea es abrir y sostener las 8 sucursales sin descuidar Sudamérica (ver 4.5) |
+| Espacio | Los alienígenas: exigentes, pero no malos (ver 4.6) |
 
 - El modo multijugador online queda para más adelante.
 
@@ -286,11 +288,24 @@ Se sube por **reputación**:
 
 ### 4.5 Expansión mundial (después de Sudamérica)
 
-- Al ser el mejor de Sudamérica, el primo pasa a ser **socio comercial externo** y trae nuevos negocios.
+- Al ser el mejor de Sudamérica, el primo pasa a ser **socio comercial externo** y trae nuevos negocios. Deja el equipo y no cobra sueldo. **Si Lelo no está** (lo rechazaste o no llegó a entrar), el socio es **Chuchu** ("conozco gente en todas las echtaciones del mundo"), con las mismas reglas.
 - Lo mandás a abrir una **sucursal por región**: Norteamérica, Centroamérica, Europa del Este, Europa del Oeste, Asia Norte, Asia Sur, África Norte y África Sur.
-- **Apertura:** cuesta plata (viaje e instalación) y tiene una **probabilidad de éxito**. Si sale mal, el primo vuelve y se puede intentar de nuevo más adelante.
+- **Apertura (v0.40):** se decide el domingo; el socio viaja y vuelve **en 2 semanas** con la respuesta. Viaje e instalación: **$15 M** (en pesos de enero del año 1; el juego lo ajusta por inflación) × el nivel (x1, x2, x4) × la inversión (baja x1, media x2, alta x3,5). Si sale mal, se pierde lo invertido y el socio puede volver a salir a las **2 semanas**. Una apertura por vez.
 - **Cada sucursal tiene una sola barra de reputación de 0 a 100**: al llegar a 100 es la mejor de esa región. Arranca con demanda baja, como al inicio del juego.
 - **La casa matriz sigue generando ingresos**, así que la sucursal puede arrancar con más maquinaria; lo que no se compra es la reputación (salvo con la inversión inicial).
+- **Cómo funciona cada sucursal (v0.40):** es un negocio propio, sin producción del taller. Por semana le piden según su reputación (con 0, el 25% de lo máximo; con 100, todo): lo máximo es **$3 M** (pesos de enero) × el nivel. Vende lo que le piden **hasta lo que le da su equipamiento**:
+
+| Equipamiento | Vende hasta | Subir cuesta (× la demanda máxima semanal) | Gastos por semana (× la demanda máxima) |
+|---|---|---|---|
+| Taller básico (viene con la apertura) | 40% | — | 6% |
+| Taller mediano | 70% | 3 | 10% |
+| Planta | 100% | 6 | 14% |
+| Planta grande | 135% | 10 | 18% |
+
+  - Deja un **35%** de lo que vende (con el producto regional, **45%**), menos los gastos y el 10% del socio. Se cobra en dólares (ver 5.6).
+  - **Reputación:** con todo atendido sube **2 puntos por semana** × la dificultad (normal x1, media x0,8, alta x0,6). Si atiende menos del 80% de lo que le piden, **baja**. La **publicidad local** (5% de la demanda máxima por semana) la hace crecer un 50% más rápido.
+  - **Producto regional:** se lanza desde **30** de reputación (cuesta 6 veces la demanda máxima semanal): vende un 25% más y deja más margen.
+  - **Eventos de las sucursales** (cada 5 a 7 semanas, en una sucursal al azar, se deciden el domingo): feria internacional (stand: +5), huelga en el puerto (avión o vender la mitad 2 semanas), influencer (+4, o +1 igual), copias truchas (abogados, o −6), cambio en las reglas de importación (trámites, o −30% de capacidad 4 semanas) y torneo internacional (camisetas oficiales: +6 y +50% de ventas 2 semanas).
 - El primo, como socio, cobra una **comisión del 10% de la ganancia** de cada sucursal que abre (en vez de sueldo).
 - **Cada sucursal suma productos nuevos** propios de la región, más rentables.
 
@@ -298,9 +313,9 @@ Se sube por **reputación**:
 
 | Nivel | Regiones | Costos y precios | Probabilidad base de éxito | Dificultad para vender |
 |---|---|---|---|---|
-| 1 | Centroamérica, África Norte, África Sur | x1 (como Argentina) | 70% | Normal |
-| 2 | Asia Sur, Europa del Este | x2 | 55% | Media |
-| 3 | Norteamérica, Europa del Oeste, Asia Norte | x4 | 40% | Alta |
+| 1 | Centroamérica, África Norte, África Sur | x1 (como Argentina) | 75% | Normal |
+| 2 | Asia Sur, Europa del Este | x2 | 65% | Media |
+| 3 | Norteamérica, Europa del Oeste, Asia Norte | x4 | 55% | Alta |
 
 **Inversión inicial al abrir** (a mayor inversión, mayor riesgo y mayor ganancia):
 
@@ -310,9 +325,9 @@ Se sube por **reputación**:
 | Media | 15 | 0% | Perdés lo invertido |
 | Alta | 30 | −10% | Perdés lo invertido (mucho) |
 
-- La formación del jugador y la experiencia del primo suman puntos a la probabilidad de éxito.
+- La formación y la experiencia del jugador suman a la probabilidad de éxito (hasta +10% cada una).
 
-**Productos nuevos por región (propuesta):**
+**Productos nuevos por región:**
 
 | Región | Producto nuevo |
 |---|---|
@@ -327,7 +342,8 @@ Se sube por **reputación**:
 **Condición para ser el mejor del mundo:**
 - Tener **al menos 80 de reputación en las 8 regiones**, y
 - **mantener 100 en Sudamérica** (la casa matriz) al mismo tiempo.
-- Para que "mantener" tenga sentido, la reputación de la casa matriz **baja si la descuidás** (por ejemplo, −1 por semana sin pedidos bien entregados en Sudamérica). Así el jugador tiene que equilibrar la atención entre la matriz y las sucursales.
+- Para que "mantener" tenga sentido, la reputación de la casa matriz **baja si la descuidás**: los locales y las filiales siguen pidiendo, y lo que no les llega les baja la reputación. Así el jugador tiene que equilibrar la atención entre la matriz y las sucursales.
+- **Balance (v0.40, `tests/final.js`):** el buen jugador gana el mundo en unas **150 semanas** (mediana; entre 2 y 3 años según la suerte en las aperturas).
 
 ### 4.6 Misión final secreta: el mejor del espacio
 
@@ -338,13 +354,16 @@ Se sube por **reputación**:
   2. **Enfocar todas tus máquinas** en la misión: mientras producís trajes, la matriz y las sucursales dejan de producir lo habitual, así que bajan los ingresos y la reputación.
   3. Confeccionar los trajes y entregarlos a tiempo y bien hechos.
 - La tensión: aguantar con la plata mientras todo está enfocado en los trajes.
-- **Plazo:** entre 2 y 3 meses (8 a 12 turnos) para confeccionar los trajes.
-- **Pruebas en el camino:** mientras producís, podés probar los trajes para ver si cumplen las especificaciones alienígenas. Cada prueba cuesta horas y plata, y te muestra qué porcentaje de las especificaciones cumplís; con eso corregís.
-- La calidad final depende de la máquina especial, la experiencia, la formación y cuánto probaste y corregiste.
-- **Entrega:** al vencer el plazo entregás los trajes.
+- **La máquina especial (v0.40): la sublimadora interplanetaria.** Cuesta lo que ganaste en **16 semanas** (promedio de los últimos 3 meses; como mínimo $600 M en pesos de enero). Se compra el domingo, en el corcho; comprarla es aceptar la misión. Como toda máquina nueva, arrancás con la mitad de tu experiencia en ella.
+- **Trajes:** **1.500** trajes espaciales, de 8 h cada uno (con experiencia, menos), que se hacen el sábado como cualquier producto (vos y tus operarios). No se venden ni se rompen.
+- **Mientras dura la misión:** los locales y las filiales no reciben nada (no hay pedidos) y Sudamérica pierde **1 de reputación por semana**; las sucursales venden la mitad. Los gastos (alquileres, sueldos) siguen.
+- **Plazo:** entre 2 y 3 meses (8 a 12 turnos) para confeccionar los trajes, sorteado al comprar la máquina.
+- **Pruebas en el camino:** mientras producís, podés probar los trajes para ver si cumplen las especificaciones alienígenas. Cada prueba (una por semana) gasta un traje, **8 h tuyas** y el **3% del precio de la máquina**, y te muestra qué porcentaje de las especificaciones cumplís; con eso corregís los moldes (los trajes ya hechos se retocan al entregar). Cada corrección acerca entre un 25% y un 40% lo que falta para el 100%.
+- La calidad final depende de la máquina especial, la experiencia, la formación y cuánto probaste y corregiste: arranca entre 50 y 70% (40 + formación/10 + experiencia/10 + 5 si tenés diseñadores + algo de suerte). Hacen falta unas 4 pruebas.
+- **Para aprobar:** todos los trajes y al menos el **90%** de las especificaciones.
+- **Entrega:** al vencer el plazo se entregan solos; si ya tenés todos, podés entregarlos antes (el domingo).
   - Si cumplen las especificaciones → **sos el mejor del espacio y ganás el juego**.
   - Si no cumplen → los alienígenas se enojan y se vengan con la humanidad: **sos el responsable de la extinción humana** (final malo, fin de la partida).
-- *A definir:* cantidad de trajes, costo de cada prueba y porcentaje mínimo de especificaciones para aprobar.
 
 ---
 
@@ -537,7 +556,25 @@ El precio **triplica el costo** (el costo es un tercio del precio).
   - **Campaña de lanzamiento** (30% de tu ganancia mensual): +20 de reputación en el local que elijas.
   - **Publicidad nacional** (40%): todos los locales venden un 20% más durante 4 semanas.
   - **Expansión inmediata** (gratis): el próximo local que abras en 4 semanas paga la mitad del armado.
-- **Si ganás el país:** sos la marca del país. Sudamérica llega en la próxima versión.
+- **Si ganás el país:** sos la marca del país y arranca Sudamérica (ver 5.6).
+
+### 5.6 Sudamérica (v0.40)
+
+- **La reputación de Sudamérica es el promedio de 10 países:** Argentina (cuenta como uno: el promedio de tus locales) y una **filial** por país (Brasil, Colombia, Perú, Venezuela, Chile, Ecuador, Bolivia, Paraguay y Uruguay). **Un país sin filial cuenta 0**: hay que abrir las nueve. Arrancás con 10 (Argentina en 100). Se gana con el promedio en 100 (99,5).
+- **Mercado:** las nueve filiales juntas suman **6 mercados de provincia** (Argentina entera son 4,5), repartidos según la población, pero suavizado (población elevada a 0,6: si no, Brasil era todo). El juego solo da pistas.
+- **Abrir una filial:** el alquiler del mes más **3 alquileres** de armado, trámites y lanzamiento. El **gerente** de la filial cobra **el doble** que un encargado de local (mismos tipos y rasgos). Funcionan como los locales: juntan pedidos, el sábado producís y mandás, y llegan la semana siguiente.
+- **Las filiales crecen más despacio** que los locales (**40%** del ritmo: es otro país, hay que hacerse conocer).
+- **Envíos al exterior** (se elige una vez, en la puerta): **avión de carga** (15%, pasa algo 1 de cada 100, nunca se pierde todo), **contenedor** (7%, 8 de cada 100) o **un camionero que cruza seguido** (3%, 18 de cada 100). En la aduana pasa de todo: retienen una parte "para revisar", piden "un cafecito", se moja el contenedor...
+- **Dólar exportador:** lo que venden las filiales (y después las sucursales del mundo) se cobra en dólares. El dólar se mueve todos los meses (±5%); a veces hay **devaluación** (6 de cada 100 meses: salta entre 20 y 40%) y después el **atraso cambiario** lo va bajando (10% por mes de lo que se alejó). Va de −30% a +80%. El Estado se queda con un **5% de retenciones**.
+- **Niko y Ardidos:** suben como Topa. Niko llega a **99 a los 121 semanas** y a **100 a las 130** (2 años y medio); Ardidos, a las 127 y 137. **El primero que llega a 100 se queda con Sudamérica.** Cada licitación de primera que te ganan les suma 1 punto. **El Continental** (el diario de Sudamérica) publica una vez por mes cómo vienen, el dólar y un chisme.
+- **Exclusividades** (cada 4 a 6 semanas, en una de tus filiales más fuertes): "Niko firmó exclusividad con los comercios de Chile". El domingo decidís: **contraofertar** (20% de tu ganancia mensual) o **dejarlo pasar** (esa filial vende un 40% menos durante 4 semanas).
+- **Licitaciones de clubes de primera** (cada 12 a 14 semanas): 200 combos en 5 semanas, referencia $150.000 (costo $50.000), seña del 50%. Hace falta **diseñador deportivo**. Compiten **Niko y Ardidos** (con su reputación de Sudamérica y calidad 82 a 92) y un taller más; **se les puede ganar**: el club es argentino y te mira por tu **reputación en Argentina**. Si lo vestís, además de +3, suma **+4 en Argentina y en cada filial**.
+- **Lelo, director de expansión** ($300.000): lo mandás a un local o a una filial, con los mismos efectos que en el país.
+- Topa y las cuatro marcas del país quedan atrás: sus **defensas se dan de baja solas**. Los eventos de marca y las ofertas esporádicas siguen (y mueven también a las filiales).
+- **Planta industrial grande:** hasta 100 personas.
+- **Si perdés Sudamérica:** cerrás las filiales (recuperás la mitad del armado), tus locales quedan con **75 como mucho** y **Topa vuelve a pelearte el país con 60**. Ganando otra vez el país, volvés a ir por Sudamérica.
+- **Si ganás Sudamérica:** arranca el mundo (ver 4.5).
+- **Balance (v0.40, `tests/final.js`):** el buen jugador gana Sudamérica en unas **85 semanas** (mediana) y de vez en cuando la pierde con Niko y la recupera.
 
 ---
 
@@ -569,6 +606,7 @@ Se pagan cada 4 turnos, junto con el mes:
 | Local grande | $600.000 | +$40.000 | Hasta 12 | Desde la provincia |
 | Galpón | $2.500.000 | +$100.000 | Hasta 25 | Desde el país |
 | Planta industrial pequeña | $6.000.000 | +$250.000 | Hasta 50 | Desde el país, con 8 locales abiertos |
+| Planta industrial grande | $14.000.000 | +$600.000 | Hasta 100 | Desde Sudamérica |
 
 - "Pequeña" porque más adelante (Sudamérica) puede haber plantas más grandes.
 - Lelo, la persona de seguridad y los encargados de los locales no ocupan lugar. Para volver a un lugar más chico, primero hay que achicar el equipo.
@@ -581,7 +619,7 @@ Se pagan cada 4 turnos, junto con el mes:
 - **Los costos suben todos los meses:** insumos, máquinas, luz, gastos fijos, volantes, mesa de la feria, cursos, defensas, anuncios y capacitaciones.
 - **Lo demás va atrasado:** los **precios de venta, los sueldos y los alquileres se actualizan cada 3 meses** ("Actualización trimestral"), y ahí se ponen al día con todo lo que subieron los costos. En los meses de mucha inflación perdés margen hasta el ajuste.
 - **En el panel "Vos"** se ve la inflación del mes pasado, la de los últimos 12 meses y cuánto falta para la próxima actualización.
-- **Sueldos por etapa:** al llegar a la provincia todo tu equipo pasa a cobrar **un 50% más**, y al llegar al país, **2,5 veces lo de la ciudad**. Los sueldos de mercado (anuncios, Chuchu, bolsa, Lelo, encargados, seguridad) siguen esa misma escala.
+- **Sueldos por etapa:** al llegar a la provincia todo tu equipo pasa a cobrar **un 50% más**, al llegar al país, **2,5 veces lo de la ciudad**, y en Sudamérica, **3,5 veces**. Los sueldos de mercado (anuncios, Chuchu, bolsa, Lelo, encargados, seguridad) siguen esa misma escala.
 - **Alquileres mucho más caros** que antes (ver tabla de 6.1): mudarse tiene que pagarse con lo que vende el taller.
 - **Precio de las máquinas:** calibrado con un buen jugador para que cada una cueste varios meses de lo que gana en su etapa. Ganancia semanal medida (mitad de las partidas / el mejor cuarto): ciudad $29.000 / $63.000; provincia $1,7 M / $3,2 M; país $13 M / $20 M. Se compran, en promedio: gorras en la semana 26; plancha 30x30 a las 9 semanas de llegar a la provincia; plancha 1x1 m a las 17; calandra a las 32. Las estaciones de costura y bordado del país todavía no las prueba la simulación: hay que confirmarlas jugando.
 - **El buen jugador de la simulación** guarda un colchón (reserva + sueldos + alquileres), contrata a sueldo de mercado sin pasar el 40% de lo que vende, despide si cierra el mes en rojo, se muda solo si el alquiler entra en lo que vende y acepta pedidos de empresas solo si puede bancar el costo hasta cobrar. Quien no hace eso, con esta economía, quiebra.
@@ -595,7 +633,7 @@ Se pagan cada 4 turnos, junto con el mes:
 |---|---|---|---|
 | Mejor de la ciudad | Empleado operativo | $40.000 | **+40 horas de producción por semana** (el doble que un operario común). Arranca con **experiencia 60/100** |
 | Mejor de la provincia | **Gerente comercial de los locales** (durante el país) | $150.000 | No produce. Lo **asignás a un local**: ahí consigue un **40% más de clientes** y la reputación del local crece **el triple** (+200%). Lo podés cambiar de local **una vez por mes** |
-| Mejor del país | A definir con Sudamérica | — | — |
+| Mejor del país | **Director de expansión** (durante Sudamérica) | $300.000 | Lo mismo que el gerente comercial, pero también lo podés mandar a una filial |
 | Mejor de Sudamérica | Socio comercial externo | % de las ganancias de las sucursales | Abre sucursales en otras regiones (ver 4.5) |
 
 - Si ganás la provincia sin Lelo en el equipo, no hay ascenso; si lo aceptás después (en el país), entra directamente como gerente comercial.
@@ -910,8 +948,8 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 ## 11. Pendiente de definir
 
 - [x] Empleados: primo y demás empleados definidos (6.2); se ajustan en pruebas.
-- [ ] Expansión mundial: montos de inversión y números de los productos por región.
-- [ ] Misión espacial: precio de la máquina especial, cantidad de trajes y plazo.
+- [x] Expansión mundial: montos de inversión, equipamiento, producto regional y eventos (4.5, v0.40).
+- [x] Misión espacial: precio de la máquina especial, cantidad de trajes, plazo y pruebas (4.6, v0.40).
 - [x] Monto exacto del préstamo inicial y frecuencia de cuotas.
 - [x] Ventaja de la opción A del préstamo.
 - [x] Préstamos siguientes y confianza del tío (3.1 y 3.2).
@@ -919,17 +957,17 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 - [x] Demanda por producto y por canal de venta (propuesta cargada; se ajusta en pruebas).
 - [x] Cómo se mide la reputación y los umbrales de cada meta.
 - [x] Cantidad de unidades y plazos de los pedidos de clubes (licitación, 5.1).
-- [ ] Inflación y otros eventos argentinos (para una etapa posterior, paso 3 o 4).
+- [x] Inflación (v0.27) y dólar con devaluaciones y retenciones (v0.40).
 - [x] El primo: demanda que saca, comportamientos, límite de reputación, cancelaciones y falla de la promo.
 - [x] Rival de la provincia: Traicio Nero, de Talleres Judas, con sabotajes por tamaño, frecuencia, defensas y barra mensual (2.4).
 - [x] Clientes nuevos de la provincia (5.3).
 - [x] Licitaciones: seña del 50% y multa de 3 veces el costo por combo no entregado.
 - [x] Rivales del país: cinco marcas con su frente, ataques, defensa y ritmo; noticias en "La Voz de Adentro" (5.4).
-- [ ] Rivales de Sudamérica: nombres paródicos y comportamiento.
+- [x] Rivales de Sudamérica: Niko y Ardidos, exclusividades, licitaciones de primera y El Continental (5.6, v0.40).
 - [x] Contratación: bolsa del municipio, recomendado por Chuchu y anuncio (6.2).
 - [x] Lugar de trabajo: casa, local chico y local grande (6.1).
 - [x] Tamaño del mercado del país (1,5 + 3 mercados por locales, según población) (5.5).
-- [ ] Tamaño del mercado de Sudamérica.
+- [x] Tamaño del mercado de Sudamérica: 6 mercados de provincia más, por población suavizada (5.6).
 - [x] Clubes de barrio y clientes empresa del país, con tope de 3 pedidos por semana (5.3).
 - [x] Locales, encargados, traslado, reputación por local, eventos de marca y ofertas esporádicas (5.5).
 - [x] Topa, marcas que atacan locales, defensas, InfoArg, perder el país (5.4).
@@ -955,7 +993,9 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 - [ ] Varias tercerizadoras con distinta calidad y precio.
 - [x] Darle uso al 30% del diseñador deportivo: clubes de barrio con diseño propio (5.3).
 - [ ] Encargados: más adelante, más variedad de rasgos según cómo se juegue.
-- [ ] Revisar el balance de la plata en el país (la simulación termina con mucha caja: sirve para Sudamérica).
+- [x] Revisar el balance de la plata en el país: la caja se usa en Sudamérica (filiales), el mundo (aperturas y equipamiento) y la sublimadora interplanetaria.
+- [ ] Ilustraciones de Sudamérica, el mundo y el espacio (prompts en `docs/PROMPTS.md`: El Continental, gerente, contenedor, traje, alienígena y la sublimadora isométrica).
+- [ ] Inicio de sesión con email y contraseña.
 - [ ] Modo online: cantidad de jugadores, duración de la partida.
 
 ---
@@ -968,5 +1008,7 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 4. Agregar los rivales de provincia, país y Sudamérica.
 5. Agregar modo online.
 6. Arte y gráficos.
+
+**Estado del juego publicado (v0.40): el juego completo.** Se juega de la ciudad al espacio: Sudamérica (filiales, Niko y Ardidos, exclusividades, dólar, aduana, licitaciones de primera, planta grande), el mundo (8 sucursales en 3 niveles con el socio, equipamiento, producto regional, eventos) y la misión espacial (sublimadora interplanetaria, 1.500 trajes, pruebas, dos finales). La simulación completa (`tests/final.js`) llega al final en unas 470 semanas (unos 9 años de juego). Pendiente: modo online, inicio de sesión con email, ilustraciones de las etapas nuevas.
 
 **Estado del juego publicado (v0.20):** se juegan la ciudad, la provincia y **el país**. Al arrancar elegís provincia y municipio. En el país: locales por provincia con encargados (aprendiz, junior, senior y diez rasgos), alquileres según la población, pedidos a 2 semanas con traslado (avión, flete o un amigo con auto, y pérdidas en el camino), reputación por local y promedio nacional, Lelo gerente comercial, publicidad de marca, Topa (99 a los 2 años y 4 meses, 100 a los 2 años y medio), cuatro marcas que atacan locales con sus defensas, InfoArg, eventos de marca con impulso, ofertas esporádicas, clubes de barrio y empresas con tope de 3 por semana, licitaciones de segunda con requisitos rotativos y especiales, Niko y Ardidos, estaciones de costura y bordado, costureros, bordadores, Recursos Humanos, galpón y planta industrial pequeña, la S.A. y perder el país (vuelve Traicio). **Simulación (v0.20, 40 partidas por modo):** aprovechando los eventos de marca, el país se gana en ~85 semanas (80-90); sin aprovecharlos, Topa gana siempre (a las 130 semanas el jugador va por 85 de reputación). Lo siguiente es Sudamérica.

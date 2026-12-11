@@ -1,7 +1,8 @@
 // Mapa del país: cada provincia se pinta según la reputación de tu local ahí.
 // Los camiones viajan desde tu ciudad a los locales que tienen mercadería en camino.
 import { MAPA } from './mapa-datos.js';
-import { PROVINCIAS_AR, REGIONES, diaRegion } from './data.js';
+import { PROVINCIAS_AR, REGIONES, diaRegion, PAISES_SA, REGIONES_MUNDO } from './data.js';
+import { MAPA_SA, MAPA_MUNDO } from './mapa-mundo-datos.js';
 
 const CARPETA = 'assets/img/';
 // Vehículos del traslado (miran a la derecha; se dan vuelta cuando van a la izquierda). w y h en unidades del mapa.
@@ -257,4 +258,57 @@ export function animadorMapa(svg, datos) {
       capa.innerHTML = '';
     },
   };
+}
+
+// ---------- Sudamérica y el mundo (v0.40) ----------
+// Sudamérica: cada país se pinta según la reputación de tu filial (Argentina, según el promedio de tus locales).
+
+export function mapaSudamerica(e, { seleccion = null } = {}) {
+  const filiales = Object.fromEntries((e.pais?.locales || []).filter((l) => l.ext).map((l) => [l.prov, l]));
+  const paises = Object.entries(MAPA_SA.paths).map(([id, d]) => {
+    if (id === 'argentina') {
+      const rep = e.sud?.repArg ?? e.rep;
+      return `<path d="${d}" fill="${colorRep(rep)}" class="prov con-local"><title>Argentina · ${Math.floor(rep)}/100 (tus locales)</title></path>`;
+    }
+    const l = filiales[id];
+    return `<path d="${d}" fill="${l ? colorRep(l.rep) : '#e3e6ec'}" class="prov${l ? ' con-local' : ''}${seleccion === id ? ' seleccionada' : ''}" data-pais-sa="${id}"><title>${PAISES_SA[id]?.nombre || id}${l ? ` · ${Math.floor(l.rep)}/100` : ' · sin filial'}</title></path>`;
+  }).join('');
+  const c = MAPA_SA.centros;
+  const pines = Object.keys(filiales).filter((id) => c[id]).map((id) => `<image class="pin" href="${CARPETA}mapa-local.png" x="${c[id][0] - 6}" y="${c[id][1] - 17}" width="12" height="18"/>`).join('');
+  const base = c.argentina ? `<image href="${CARPETA}mapa-base.png" x="${c.argentina[0] - 9}" y="${c.argentina[1] - 26}" width="18" height="27"/>` : '';
+  // Barcos y camiones saliendo hacia las filiales con mercadería en camino
+  const destinos = [...new Set((e.pais?.envios || []).filter((x) => x.ext).map((x) => x.local))].filter((d) => c[d] && c.argentina);
+  const vehiculos = destinos.map((d, i) => {
+    const [x1, y1] = c.argentina;
+    const [x2, y2] = c[d];
+    const espejo = x2 < x1 ? ' transform="scale(-1,1)"' : '';
+    return `<path d="M${x1},${y1} L${x2},${y2}" stroke="#1f2a44" stroke-width="1" stroke-dasharray="3 3" opacity=".35" fill="none"/>
+      <g transform="translate(${x1},${y1})"><g${espejo}><image href="${CARPETA}mapa-camion.png" x="-11" y="-7" width="22" height="14"/></g><animateMotion dur="${(3 + i * 0.3).toFixed(1)}s" begin="${(i * 0.4).toFixed(1)}s" repeatCount="indefinite" path="M0,0 L${(x2 - x1).toFixed(1)},${(y2 - y1).toFixed(1)}"/></g>`;
+  }).join('');
+  return `<svg class="mapa mapa-sa" viewBox="-4 -14 ${MAPA_SA.w + 8} ${MAPA_SA.h + 18}" role="img" aria-label="Mapa de tus filiales en Sudamérica" xmlns="http://www.w3.org/2000/svg">${paises}${pines}${base}${vehiculos}</svg>`;
+}
+
+// El mundo: cada región se pinta según la reputación de su sucursal. Sudamérica es tu casa matriz.
+export function mapaMundo(e, { seleccion = null } = {}) {
+  const suc = Object.fromEntries((e.mundo?.sucursales || []).map((s) => [s.region, s]));
+  const viaje = e.mundo?.viaje?.region;
+  const regiones = Object.entries(MAPA_MUNDO.paths).map(([id, d]) => {
+    if (id === 'resto') return `<path d="${d}" fill="#eef0f4" stroke="#fff" stroke-width=".3"/>`;
+    if (id === 'sudamerica') return `<path d="${d}" fill="${colorRep(e.rep)}" stroke="#fff" stroke-width=".3"><title>Sudamérica (tu casa matriz) · ${Math.floor(e.rep)}/100</title></path>`;
+    const s = suc[id];
+    const fill = s ? colorRep(s.rep) : viaje === id ? '#fde7a6' : '#dfe3ea';
+    return `<path d="${d}" fill="${fill}" stroke="#fff" stroke-width=".3" class="prov${s ? ' con-local' : ''}${seleccion === id ? ' seleccionada' : ''}" data-region="${id}"><title>${REGIONES_MUNDO[id]?.nombre || id}${s ? ` · ${Math.floor(s.rep)}/100` : viaje === id ? ' · tu socio está viajando' : ' · sin sucursal'}</title></path>`;
+  }).join('');
+  const c = MAPA_MUNDO.centros;
+  const pines = Object.keys(suc).filter((id) => c[id]).map((id) => `<image class="pin" href="${CARPETA}mapa-local.png" x="${c[id][0] - 5}" y="${c[id][1] - 15}" width="10" height="15"/>`).join('');
+  const base = c.sudamerica ? `<image href="${CARPETA}mapa-base.png" x="${c.sudamerica[0] - 7}" y="${c.sudamerica[1] - 21}" width="14" height="21"/>` : '';
+  let avion = '';
+  if (viaje && c[viaje] && c.sudamerica) {
+    const [x1, y1] = c.sudamerica;
+    const [x2, y2] = c[viaje];
+    const espejo = x2 < x1 ? ' transform="scale(-1,1)"' : '';
+    avion = `<path d="M${x1},${y1} L${x2},${y2}" stroke="#1f2a44" stroke-width=".8" stroke-dasharray="3 3" opacity=".4" fill="none"/>
+      <g transform="translate(${x1},${y1})"><g${espejo}><image href="${CARPETA}mapa-avion.png" x="-14" y="-7" width="28" height="14"/></g><animateMotion dur="4s" repeatCount="indefinite" path="M0,0 L${(x2 - x1).toFixed(1)},${(y2 - y1).toFixed(1)}"/></g>`;
+  }
+  return `<svg class="mapa mapa-mundo" viewBox="0 0 ${MAPA_MUNDO.w} ${MAPA_MUNDO.h}" role="img" aria-label="Mapa de tus sucursales en el mundo" xmlns="http://www.w3.org/2000/svg">${regiones}${pines}${base}${avion}</svg>`;
 }

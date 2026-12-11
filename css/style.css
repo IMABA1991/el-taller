@@ -376,3 +376,17 @@ ol.ranking li.yo { background: #fff6d6; border-radius: 8px; font-weight: 700; }
 ol.ranking .puesto { width: 2.2em; text-align: center; flex: none; }
 ol.ranking .apodo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ol.ranking .valor { flex: none; font-variant-numeric: tabular-nums; }
+/* Sudamérica, el mundo y el espacio (v0.40) */
+.mapa.mapa-mundo { max-width: 560px; }
+.mapa.mapa-mundo .prov { stroke-width: .3; }
+.mapa.mapa-mundo .prov.seleccionada { stroke-width: 1.4; }
+.chip.alerta { background: #fde2e1; color: #b3261e; }
+.rivales-sa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mision { background: linear-gradient(160deg, #1b1f3b, #2d2a5c); color: #f2f0ff; }
+.mision h2, .mision strong { color: #fff; }
+.mision .suave { color: #c9c5f0; }
+.mision .barra { background: rgba(255, 255, 255, .15); }
+.final-espacio { text-align: center; font-size: 3rem; margin: 10px 0; }
+.escena image.esc-maquina.esc-espacial { filter: hue-rotate(210deg) saturate(1.5) brightness(1.05); }
+.escena .zona.elegida image.esc-maquina.esc-espacial { filter: hue-rotate(210deg) saturate(1.5) drop-shadow(0 0 3px #f5c518) drop-shadow(0 0 8px #f5c518); }
+.mapa.mapa-sa .prov.seleccionada { stroke-width: 1.2; }

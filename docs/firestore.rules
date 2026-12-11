@@ -3,6 +3,7 @@ rules_version = '2';
 // El Taller — copia de las reglas publicadas en la consola de Firebase (proyecto el-taller-38851).
 // - partidas/{uid}: cada jugador solo lee y guarda su propia partida.
 // - ranking/{uid}: lo lee cualquiera; cada jugador escribe solo el suyo, con valores posibles.
+// v0.40: etapas hasta 6 (Sudamérica, mundo, espacio y ganar el juego) y "más rápido" para esas etapas.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /partidas/{uid} {
@@ -14,18 +15,21 @@ service cloud.firestore {
     }
 
     function rankingValido(d) {
-      return d.keys().hasOnly(['apodo', 'facturacion', 'ganancia', 'lejos', 'etapa', 'rep', 'semana', 'actualizado', 'ciudad', 'provincia', 'pais'])
+      return d.keys().hasOnly(['apodo', 'facturacion', 'ganancia', 'lejos', 'etapa', 'rep', 'semana', 'actualizado', 'ciudad', 'provincia', 'pais', 'sudamerica', 'mundo', 'espacio'])
         && d.keys().hasAll(['apodo', 'facturacion', 'ganancia', 'lejos', 'etapa', 'rep', 'semana', 'actualizado'])
         && d.apodo is string && d.apodo.size() >= 3 && d.apodo.size() <= 20
         && d.semana is int && d.semana >= 1 && d.semana <= 5000
-        && d.facturacion is int && d.facturacion >= 0 && d.facturacion <= d.semana * 60000000
+        && d.facturacion is int && d.facturacion >= 0 && d.facturacion <= d.semana * 300000000
         && d.ganancia is int && d.ganancia <= d.facturacion
-        && d.etapa is int && d.etapa >= 0 && d.etapa <= 3
+        && d.etapa is int && d.etapa >= 0 && d.etapa <= 6
         && d.rep is int && d.rep >= 0 && d.rep <= 100
         && d.lejos == d.etapa * 1000 + d.rep
         && (!('ciudad' in d) || (d.ciudad is int && d.ciudad >= 15 && d.ciudad <= d.semana))
         && (!('provincia' in d) || (d.provincia is int && d.provincia >= 40 && d.provincia <= d.semana))
-        && (!('pais' in d) || (d.pais is int && d.pais >= 80 && d.pais <= d.semana));
+        && (!('pais' in d) || (d.pais is int && d.pais >= 80 && d.pais <= d.semana))
+        && (!('sudamerica' in d) || (d.sudamerica is int && d.sudamerica >= 150 && d.sudamerica <= d.semana))
+        && (!('mundo' in d) || (d.mundo is int && d.mundo >= 220 && d.mundo <= d.semana))
+        && (!('espacio' in d) || (d.espacio is int && d.espacio >= 225 && d.espacio <= d.semana));
     }
 
     match /ranking/{uid} {

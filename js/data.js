@@ -31,6 +31,9 @@ export const MAQUINAS = {
   // Estaciones del país (más caras que la calandra a propósito).
   costura: { nombre: 'Estación de costura', precio: 80000000, luzExtra: 30000, desdePais: true },
   bordado: { nombre: 'Estación de bordado', precio: 150000000, luzExtra: 40000, desdePais: true },
+  // Misión final (v0.40): solo aparece con la noticia de los alienígenas. El precio real se fija ese día
+  // (lo que ganás en unos meses); este es solo de referencia.
+  interplanetaria: { nombre: 'Sublimadora interplanetaria', precio: 5000000000, luzExtra: 500000, desdeEspacio: true },
 };
 
 // sens = cuánto aprovecha el producto el multiplicador de reputación (1 alta, 0.7 media, 0.4 baja).
@@ -95,6 +98,12 @@ export const PRODUCTOS = {
     temporada: {},
   },
   // Mantel full color para salones de eventos (plancha 1x1 m): solo por pedido.
+  // Misión espacial: no se vende, se entrega a los alienígenas.
+  traje: {
+    nombre: 'Traje espacial', corto: 'Traje espacial', singular: 'traje espacial', plural: 'trajes espaciales', maquina: 'interplanetaria',
+    precio: 0, costo: 60000, horas: 8, base: 0, sens: 0, soloPedido: true, especial: true,
+    temporada: {},
+  },
   mantel: {
     nombre: 'Mantel full color', corto: 'Mantel', singular: 'mantel full color', plural: 'manteles full color', maquina: 'plancha1m',
     precio: 40000, costo: 12000, horas: 2, base: 0, sens: 0, soloPedido: true,
@@ -181,6 +190,7 @@ export const LOCALES = {
   grande: { nombre: 'Local grande', alquiler: 600000, luz: 40000, cupo: 12, desdeProvincia: true },
   galpon: { nombre: 'Galpón', alquiler: 2500000, luz: 100000, cupo: 25, desdePais: true },
   planta: { nombre: 'Planta industrial pequeña', alquiler: 6000000, luz: 250000, cupo: 50, desdePais: true, localesMin: 8 },
+  plantaGrande: { nombre: 'Planta industrial grande', alquiler: 14000000, luz: 600000, cupo: 100, desdeSudamerica: true },
 };
 
 // Inflación (v0.27): entre 30 y 40% por año, distinta cada mes (enero a diciembre, en %).
@@ -196,7 +206,7 @@ export const INFLACION = {
   ajusteCadaMeses: 3,
 };
 // Sueldos por etapa: en la provincia se paga un 50% más que en la ciudad, y en el país 2,5 veces lo de la ciudad.
-export const SUELDOS_ETAPA = { provincia: 1.5, pais: 2.5 };
+export const SUELDOS_ETAPA = { provincia: 1.5, pais: 2.5, sudamerica: 3.5 };
 
 // Volantería: imprimís volantes y alguien los reparte por el barrio.
 export const VOLANTES = { costo: 5000, horas: 6, extra: 0.15, extraSiguiente: 0.07 };
@@ -482,6 +492,57 @@ export const MAZO = {
         no: { texto: 'No', detalle: 'No pasa nada.' },
       },
     },
+    // Sudamérica: Niko o Ardidos firman exclusividad con los comercios de un país
+    exclusiva: {
+      pregunta: '¿Hacés una contraoferta?',
+      opciones: {
+        contraoferta: { texto: 'Contraofertar', detalle: 'Les pagás más que ellos a los comercios (20% de tu ganancia mensual) y la filial sigue igual.' },
+        deja: { texto: 'Dejarlo pasar', detalle: 'Durante 4 semanas esa filial vende un 40% menos (y crece más despacio).' },
+      },
+    },
+    // Mundo: eventos de las sucursales
+    feriaInt: {
+      pregunta: '¿Ponés el stand?',
+      opciones: {
+        paga: { texto: 'Poner el stand', detalle: 'Cuesta lo que dice arriba: +5 de reputación en esa sucursal.' },
+        no: { texto: 'No', detalle: 'No pasa nada.' },
+      },
+    },
+    puerto: {
+      pregunta: '¿Qué hacés?',
+      opciones: {
+        paga: { texto: 'Mandar por avión', detalle: 'Cuesta lo que dice arriba y la sucursal no se entera.' },
+        no: { texto: 'Esperar', detalle: 'La sucursal vende la mitad durante 2 semanas.' },
+      },
+    },
+    influencer: {
+      pregunta: '¿Le pagás?',
+      opciones: {
+        paga: { texto: 'Pagarle', detalle: '+4 de reputación en esa sucursal.' },
+        no: { texto: 'No', detalle: 'Igual se le ve tu marca: +1.' },
+      },
+    },
+    copias: {
+      pregunta: '¿Qué hacés con las copias?',
+      opciones: {
+        paga: { texto: 'Mandar abogados', detalle: 'Se terminan las copias.' },
+        no: { texto: 'Ignorarlas', detalle: '−6 de reputación en esa sucursal.' },
+      },
+    },
+    aduana: {
+      pregunta: '¿Te adaptás?',
+      opciones: {
+        paga: { texto: 'Adaptarte', detalle: 'Pagás los trámites y seguís igual.' },
+        no: { texto: 'Aguantar', detalle: 'La sucursal produce un 30% menos durante 4 semanas.' },
+      },
+    },
+    torneo: {
+      pregunta: '¿Hacés las camisetas oficiales?',
+      opciones: {
+        paga: { texto: 'Hacerlas', detalle: '+6 de reputación y la sucursal vende un 50% más durante 2 semanas.' },
+        no: { texto: 'No', detalle: 'No pasa nada.' },
+      },
+    },
     quejoso: {
       pregunta: '¿Le contestás?',
       opciones: {
@@ -573,7 +634,8 @@ export const NOMBRES_EMPLEADOS = [
 ];
 // Nombres de mujer (empleadas y encargadas): definen cómo se dibujan y cómo se escriben sus rasgos.
 export const NOMBRES_FEMENINOS = ['Yésica', 'Romina', 'Daiana', 'Micaela', 'Ailén', 'Abril', 'Luz', 'Milagros', 'Belén', 'Celeste',
-  'Graciela', 'Mirta', 'Norma', 'Susana', 'Estela', 'Liliana', 'Silvia', 'Marta'];
+  'Graciela', 'Mirta', 'Norma', 'Susana', 'Estela', 'Liliana', 'Silvia', 'Marta',
+  'Valentina', 'Fernanda', 'Lucía', 'Daniela', 'Camila', 'Paola', 'Gabriela', 'Rosa'];
 
 export const EQUIPO = {
   bolsa: { horas: 3, candidatos: 3, recargo: 0.2 }, // ves todo, pero cobran un 20% más que la media
@@ -981,4 +1043,143 @@ export const TUTORIAL = {
   6: 'Tío: "En este negocio siempre pasa algo: a veces se rompe todo y a veces te cae un pedido del cielo. A la larga se compensa, pero hay que tener un colchón de plata."',
   7: 'Tío: "Si trabajás siempre al máximo te cansás y empezás a mandarte macanas. Descansá. Cuando no te den las horas, contratá a alguien: en la bolsa del municipio ves todo pero son caros; tu amigo Chuchu siempre tiene un conocido barato y de confianza, y si ponés un anuncio, el sueldo lo fijás vos. Para contratar, tocá la persona gris con el + que está en el taller."',
   8: 'Tío: "¡Feliz cumpleaños! Desde marzo arranca la época fuerte: en invierno las tazas vuelan. Y casi todos los meses hay una fecha especial: el Día de la Mujer, Pascuas, el 25 de Mayo, el Día del Padre, el del Amigo... Prepará stock. Ah, y cuando termines de pagarme, si quedé contento, te puedo volver a prestar para la próxima máquina. Acá termina tu entrenamiento."',
+};
+
+// ---------- Sudamérica (v0.40) ----------
+// Argentina ya es tuya: ahora abrís una filial por país. La reputación de Sudamérica es el promedio de los
+// 10 países (Argentina cuenta como uno, con el promedio de tus locales; un país sin filial cuenta 0).
+// "dia": el día de la semana en que salen los envíos y vuelven los pedidos de ese país.
+export const PAISES_SA = {
+  brasil: { nombre: 'Brasil', pob: 203, dia: 2 },
+  colombia: { nombre: 'Colombia', pob: 52, dia: 4 },
+  peru: { nombre: 'Perú', pob: 34, dia: 1 },
+  venezuela: { nombre: 'Venezuela', pob: 28, dia: 4 },
+  chile: { nombre: 'Chile', pob: 19.6, dia: 3 },
+  ecuador: { nombre: 'Ecuador', pob: 18, dia: 1 },
+  bolivia: { nombre: 'Bolivia', pob: 12, dia: 1 },
+  paraguay: { nombre: 'Paraguay', pob: 6.9, dia: 2 },
+  uruguay: { nombre: 'Uruguay', pob: 3.4, dia: 5 },
+};
+export const SUDAMERICA = {
+  mercadoFiliales: 6, // las 9 filiales juntas suman 6 "mercados de provincia" (Argentina entera son 4,5)
+  exponentePob: 0.6, // el mercado de cada país crece con la población, pero no tanto (si no, Brasil es todo)
+  armado: 3, // abrir una filial: el alquiler del mes más 3 alquileres de armado, trámites y lanzamiento
+  sueldoGerente: 2, // el gerente de una filial cobra el doble que un encargado de local
+  paises: 10,
+  ganar: 99.5,
+  retenciones: 0.05, // lo que se queda el Estado de lo que vendés afuera
+  repPrimera: 4, // vestir a un club de primera: +4 en Argentina y en todas las filiales
+  crecimientoFilial: 0.4, // una filial gana reputación más despacio que un local (es otro país: hay que hacerse conocer)
+  exclusiva: { cada: { min: 4, max: 6 }, semanas: 4, baja: 0.4, parte: 0.2 },
+  dolar: { min: 0.7, max: 1.8, ruido: 0.05, probDevaluacion: 0.06, devaluacion: { min: 1.2, max: 1.4 }, vuelta: 0.1 },
+  alPerder: { repArg: 75, topa: 60, ventaFilial: 0.5 },
+};
+// Niko y Ardidos: las grandes marcas deportivas. Suben como Topa; la primera que llega a 100 se queda con Sudamérica.
+export const RIVALES_SA = {
+  niko: { nombre: 'Niko', llega99: 121, llega100: 130, ruido: 0.6 },
+  ardidos: { nombre: 'Ardidos', llega99: 127, llega100: 137, ruido: 0.6 },
+};
+// Envíos al exterior (a las filiales). Cuando pasa algo, como en el país: casi siempre se pierde una parte.
+export const TRANSPORTE_INT = {
+  avionCarga: { nombre: 'Avión de carga', parte: 0.15, falla: 0.01, total: 0, detalle: 'Caro, pero llega casi siempre. Nunca se pierde todo.' },
+  contenedor: { nombre: 'Contenedor', parte: 0.07, falla: 0.08, total: 0.05, detalle: 'Costo medio. Alguna vez la aduana se queda con algo.' },
+  camionero: { nombre: 'Un camionero que cruza seguido', parte: 0.03, falla: 0.18, total: 0.15, detalle: 'Barato. "Conoce a todos en la frontera", dice.' },
+  textosParcial: [
+    'La aduana de {local} retuvo una parte del envío "para revisar" y nunca la devolvió: se perdió {u}.',
+    'En la frontera con {local} pidieron "un cafecito" para dejar pasar el camión: se quedaron con {u}.',
+    'El contenedor a {local} se mojó en el puerto: se arruinó {u}.',
+    'El envío a {local} pasó una semana en un depósito fiscal: faltó {u}.',
+  ],
+  textosTotal: [
+    'El envío a {local} quedó trabado en la aduana. Nadie sabe dónde está.',
+    'El camión que iba a {local} "se desvió" y no apareció más.',
+  ],
+};
+// Nombres de los gerentes de las filiales.
+export const NOMBRES_GERENTES = ['João', 'Valentina', 'Camilo', 'Fernanda', 'Mateo', 'Lucía', 'Rodrigo', 'Daniela', 'Thiago', 'Camila', 'Andrés', 'Paola', 'Diego', 'Gabriela', 'Joaquim', 'Rosa'];
+// Lelo, director de expansión: lo mandás a un local o a una filial (como en el país).
+export const LELO_SUD = { sueldo: 300000 };
+// Licitaciones de clubes de primera (desde Sudamérica): compiten Niko y Ardidos, pero se les puede ganar.
+export const LICITACION_PRIMERA = {
+  cada: { min: 12, max: 14 },
+  combos: 200, precioRef: 150000, costo: 50000, plazo: 5, sena: 0.5, multa: 3, cobroSemanas: 0,
+  repGanada: 3, repIncompleta: -10,
+  rivales: { ofertaMin: 0.95, ofertaMax: 1.25, calidad: { min: 82, max: 92 } },
+  clubes: ['Racing de Villa Chancleta', 'Independiente del Puerto', 'Atlético Gran Capital', 'Club Atlético Ferro Rojo', 'Sportivo Estrella Federal', 'Deportivo Rivera Sur'],
+};
+// El Continental: el diario de Sudamérica. Una vez por mes cuenta cómo vienen Niko y Ardidos (y el dólar).
+export const EL_CONTINENTAL = [
+  'Chuchu viajó de Buenos Aires a La Paz en tren. Tardó 9 días y dice que "fueron los mejores de su vida".',
+  'Lelo aprendió a decir "obrigado" y lo usa para todo, incluso para pedir perdón.',
+  'Un loro de Asunción aprendió a cantar los goles de Brasil. Lo buscan para relator.',
+  'En Montevideo hicieron un asado de 3 kilómetros. Los argentinos dicen que el suyo era más largo.',
+  'Traicio Nero abrió un puesto de pastelitos en la terminal de Santiago de Chile. "Es la internacionalización", explicó.',
+  'La abuela le ganó al truco a un campeón peruano. No entendía las reglas, pero ganó igual.',
+  'En Bogotá, un taxista asegura haber llevado a la Selección completa en un solo viaje.',
+  'Un colectivo de Quito subió 40 personas en una parada. Los científicos no saben cómo.',
+];
+
+// ---------- Mundo (v0.40) ----------
+// Al ser el mejor de Sudamérica, el primo pasa a ser socio comercial externo y abre sucursales por región.
+// Cada sucursal es un negocio propio: vende según su reputación y su equipamiento (capacidad).
+export const REGIONES_MUNDO = {
+  centroamerica: { nombre: 'Centroamérica', nivel: 1, producto: 'Remeras y souvenirs para turismo y resorts' },
+  africaNorte: { nombre: 'África Norte', nivel: 1, producto: 'Camisetas de clubes y selecciones locales' },
+  africaSur: { nombre: 'África Sur', nivel: 1, producto: 'Camisetas de clubes y selecciones locales' },
+  asiaSur: { nombre: 'Asia Sur', nivel: 2, producto: 'Ropa para eventos y festivales' },
+  europaEste: { nombre: 'Europa del Este', nivel: 2, producto: 'Uniformes de equipos amateur y empresas' },
+  norteamerica: { nombre: 'Norteamérica', nivel: 3, producto: 'Merchandising de ligas universitarias' },
+  europaOeste: { nombre: 'Europa del Oeste', nivel: 3, producto: 'Ropa deportiva técnica de alta gama' },
+  asiaNorte: { nombre: 'Asia Norte', nivel: 3, producto: 'Merchandising de eventos y convenciones' },
+};
+// mult: costos y precios; prob: probabilidad base de que la apertura salga bien; crece: qué tan rápido sube la reputación.
+export const NIVELES_MUNDO = {
+  1: { mult: 1, prob: 0.75, crece: 1, dificultad: 'Normal' },
+  2: { mult: 2, prob: 0.65, crece: 0.8, dificultad: 'Media' },
+  3: { mult: 4, prob: 0.55, crece: 0.6, dificultad: 'Alta' },
+};
+// Montos en pesos de enero del año 1 (el juego los ajusta por la inflación).
+export const MUNDO = {
+  demanda: 3000000, // lo que vende por semana una sucursal de nivel 1 con 100 de reputación
+  viaje: 15000000, // viaje e instalación (nivel 1, inversión baja)
+  inversiones: {
+    baja: { nombre: 'Baja', costo: 1, rep: 0, prob: 0.1 },
+    media: { nombre: 'Media', costo: 2, rep: 15, prob: 0 },
+    alta: { nombre: 'Alta', costo: 3.5, rep: 30, prob: -0.1 },
+  },
+  semanasViaje: 2, // lo que tarda el primo en volver con la respuesta
+  esperaSiFalla: 2,
+  // Equipamiento: cuánto puede vender por semana (parte de la demanda máxima), lo que cuesta subir y los gastos por semana
+  equipos: [
+    { nombre: 'Taller básico', capacidad: 0.4, costo: 0, gastos: 0.06 },
+    { nombre: 'Taller mediano', capacidad: 0.7, costo: 3, gastos: 0.1 },
+    { nombre: 'Planta', capacidad: 1, costo: 6, gastos: 0.14 },
+    { nombre: 'Planta grande', capacidad: 1.35, costo: 10, gastos: 0.18 },
+  ],
+  margen: 0.35, margenRegional: 0.45, extraRegional: 0.25, costoRegional: 6, repRegional: 30,
+  publicidad: { costo: 0.05, extra: 0.5 }, // publicidad local: un 5% de la demanda máxima por semana, crece un 50% más rápido
+  repSemanal: 2, // lo que crece por semana con todo atendido
+  caidaPorFaltante: 3, // si atiende menos del 80% de lo que le piden, la reputación baja
+  comisionSocio: 0.1,
+  repMinima: 0.25, // con 0 de reputación vende el 25% de lo que podría
+  ganar: 80, // en las 8 regiones, y Sudamérica en 100
+  eventos: { cada: { min: 5, max: 7 }, lista: [
+    { id: 'feriaInt', texto: 'Una feria internacional en {region} te ofrece un stand.', costo: 1.5 },
+    { id: 'puerto', texto: 'Huelga en el puerto de {region}: la mercadería no sale.', costo: 1 },
+    { id: 'influencer', texto: 'Una influencer de {region} quiere mostrar tu ropa.', costo: 1 },
+    { id: 'copias', texto: 'En {region} aparecieron copias truchas de tu marca.', costo: 2 },
+    { id: 'aduana', texto: 'El gobierno de {region} cambió las reglas de importación de un día para el otro.', costo: 1.5 },
+    { id: 'torneo', texto: 'Se juega un torneo internacional en {region} y buscan camisetas oficiales.', costo: 3 },
+  ] },
+};
+
+// ---------- El espacio (v0.40): la misión final secreta ----------
+export const ESPACIO = {
+  trajes: 1500,
+  plazo: { min: 8, max: 12 },
+  aprobar: 90, // porcentaje de las especificaciones alienígenas
+  precioMaquina: { semanasGanancia: 16, minimo: 600000000 }, // en pesos de enero: lo que ganás en unos 4 meses
+  prueba: { horas: 8, parte: 0.03, mejora: { min: 0.25, max: 0.4 } }, // cada prueba: 8 h y un 3% del precio de la máquina
+  sucursalesEnMision: 0.5, // mientras hacés trajes, las sucursales venden la mitad
+  caidaMatriz: 1, // y Sudamérica pierde 1 de reputación por semana
 };

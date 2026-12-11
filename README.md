@@ -20,6 +20,9 @@ Arrancás con un préstamo de tu tío y una máquina de tazas, competís con tu 
 - Experiencia por máquina: en una máquina nueva arrancás con la mitad.
 - **Provincia:** pelea contra Traicio Nero (Talleres Judas): sabotajes, robo de empleados, La Voz de Adentro, defensas y persona de seguridad. Plancha 30x30, plancha 1x1 m y calandra; diseñadores (bajan errores y hacen los diseños personalizados de sus máquinas); local grande; tercerización en bloque (todo, el resto o elegir cuáles; 15% de falla); pedidos de empresas con cobro a 30 días; licitaciones de clubes del ascenso; Lelo gerente. Si Traicio te gana, volvés a la ciudad y hay revancha.
 - **País:** al arrancar elegís provincia y municipio. Tu taller pasa a ser una S.A. y deja de vender: venden los locales (uno por provincia, con encargado y alquiler según la población), los pedidos llegan en 2 semanas con traslado (y pérdidas en el camino), la reputación del país es el promedio de los locales. Topa lidera y gana a los 2 años y medio; Gambeta Sport, Penalazo, La Remera Feliz y Estampados del Plata atacan locales; InfoArg, eventos de marca, ofertas esporádicas, clubes de barrio y empresas (tope de 3 por semana), licitaciones de segunda con Niko y Ardidos, estaciones de costura y bordado, Recursos Humanos, galpón y planta. Si Topa gana, volvés a la provincia y vuelve Traicio.
+- **Sudamérica (v0.40):** una filial por país (la reputación es el promedio de los 10 países, Argentina incluida), envíos por la aduana, ventas en dólares (con devaluaciones, atraso cambiario y retenciones), Niko y Ardidos que suben y firman exclusividades con los comercios, licitaciones de clubes de primera, Lelo director de expansión, planta industrial grande y El Continental. Si Niko o Ardidos llegan a 100, perdés las filiales y Topa te vuelve a pelear el país.
+- **El mundo (v0.40):** Lelo (o Chuchu, si Lelo no está) es tu socio externo y abre una sucursal por región, en 3 niveles; cada sucursal es un negocio con su equipamiento, producto regional, publicidad local y eventos. Gana quien llega a 80 en las 8 regiones con Sudamérica en 100.
+- **El espacio (v0.40):** aparecen los alienígenas. Sublimadora interplanetaria, 1.500 trajes espaciales en 8 a 12 semanas, pruebas para corregir los moldes y dos finales: el mejor del espacio o la extinción humana.
 - Pantalla: cantidades a producir que se ajustan manteniendo apretado o escribiendo el número, semana animada que no se desplaza sola (oportunidades en amarillo, desastres en rojo) y secciones que se achican con +/−.
 - Gráficos y efectos: escena del taller que cambia con el lugar, las máquinas y el equipo (animada); mapa de Argentina con las provincias pintadas según la reputación de cada local y camiones en camino; la plata que salta cuando cambia, sonidos cortos (con botón para silenciar) y un resumen semanal más visual.
 - La partida se guarda en el navegador (las cuentas con Firebase llegan en el próximo paso).
@@ -28,15 +31,16 @@ Arrancás con un préstamo de tu tío y una máquina de tazas, competís con tu 
 
 - `index.html`, `css/style.css`: pantallas, pensadas para celular.
 - `css/tema.css`: todos los colores y medidas del juego (para cambiar el estilo, se toca acá).
-- `js/escena.js` (taller), `js/mapa.js` y `js/mapa-datos.js` (mapa, contornos de Natural Earth, dominio público) y `js/efectos.js` (sonidos y números que saltan): todo dibujado en código, sin imágenes.
+- `js/escena.js` (taller), `js/mapa.js`, `js/mapa-datos.js` y `js/mapa-mundo-datos.js` (mapas de Argentina, Sudamérica y el mundo; contornos de Natural Earth, dominio público; el de Sudamérica y el mundo se genera con `herramientas/mapas-mundo.mjs`) y `js/efectos.js` (sonidos y números que saltan): todo dibujado en código, sin imágenes.
 - `js/arte.js` y `assets/img/`: imágenes del juego, con emoji de respaldo. La guía para generarlas está en `docs/ARTE.md`.
 - `js/data.js`: todos los números del juego (para balancear, se cambia acá).
-- `js/engine.js`: reglas del juego, sin pantalla.
+- `js/engine.js`: reglas del juego, sin pantalla. `js/mundo.js`: las etapas finales (Sudamérica, el mundo y el espacio).
 - `js/main.js`: pantallas e interacción.
 - `js/storage.js`: guardado de la partida.
 - `tests/simulacion.js`: juega 400 partidas automáticas y controla el balance de la ciudad.
-- `docs/REGLAS.md`: documento de diseño del juego (reglas y números, versión 0.20).
+- `docs/REGLAS.md`: documento de diseño del juego (reglas y números, versión 0.40).
 - `tests/provincia.js`: juega 240 partidas de hasta 3 años y controla el balance de la provincia.
-- `tests/pais.js`: juega la ciudad, la provincia y el país, aprovechando y sin aprovechar los eventos de marca, y controla el balance contra Topa (`npm test` corre las tres).
+- `tests/pais.js`: juega la ciudad, la provincia y el país, aprovechando y sin aprovechar los eventos de marca, y controla el balance contra Topa.
+- `tests/final.js`: juega partidas completas hasta el espacio y controla Sudamérica, el mundo y la misión (`npm test` corre las cuatro).
 
 Las reglas completas están en `docs/REGLAS.md` (copia del documento de diseño del proyecto).

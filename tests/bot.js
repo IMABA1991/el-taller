@@ -10,8 +10,13 @@ import {
   ofertarLicitacion, cambiarDefensa, contratarSeguridad, alquilarLocal, localesDisponibles, prestamoDisponible, pedirPrestamo,
   proximaMaquina, irALaBolsa, fuisteALaBolsa, LOCALES, ponerNombreTaller, abrirLocal, provinciasLibres, costoAbrirLocal,
   asignarLelo, cambiarDefensaPais, ofertaPaisVigente, tomarOfertaPais, demandaLocal, tercerizarResto, puedeOfertarLicitacion,
-  capacidadEquipo, LICITACION_SEGUNDA, PROVINCIAS_AR,
+  capacidadEquipo, LICITACION_SEGUNDA, PROVINCIAS_AR, paisesLibres, PAISES_SA, cumpleRequisito,
 } from '../js/engine.js';
+import {
+  elegirTransporteInt, regionesLibres, puedeAbrirSucursal, abrirSucursal, costoAperturaSucursal, mejorarSucursal, costoMejoraSucursal,
+  lanzarRegional, costoRegional, cambiarPublicidadSucursal, cuentaSucursal, comprarSublimadora, puedeComprarSublimadora,
+  probarTrajes, puedeProbar, entregarTrajesAhora, puedeEntregar, enMision, REGIONES_MUNDO, MUNDO, ESPACIO,
+} from '../js/mundo.js';
 
 const RESERVA = 300000;
 export const PROVS = Object.keys(PROVINCIAS_AR);
@@ -44,14 +49,65 @@ function manejarTaller(e) {
     if (p.estado === 'aceptado' && sinMaquina) tercerizarPedidoEmpresa(e, p.id, true);
   }
   const a = e.licitacion.abierta;
-  if (a?.semana === e.semana && puedeOfertarLicitacion(e).ok && !a.grande) ofertarLicitacion(e, a.tipo === 'segunda' ? Math.round(a.precioRef * 0.93) : Math.round(e.licitacion.abierta.precioRef * 0.95));
+  if (a?.semana === e.semana && puedeOfertarLicitacion(e).ok && !a.grande) ofertarLicitacion(e, a.tipo === 'primera' ? Math.round(a.precioRef * 0.97) : a.tipo === 'segunda' ? Math.round(a.precioRef * 0.93) : Math.round(e.licitacion.abierta.precioRef * 0.95));
+}
+
+// Sudamérica: filiales de los países más grandes a los más chicos, contenedor, diseñador deportivo para la primera.
+function manejarSudamerica(e) {
+  if (!e.sud || e.meta !== 'sudamerica') return;
+  elegirTransporteInt(e, 'contenedor');
+  const fijos = e.equipo.empleados.reduce((t, x) => t + x.sueldo, 0) + LOCALES[e.local || 'casa'].alquiler + e.pais.locales.reduce((t, l) => t + alquilerLocal(e, l) + (l.encargado?.sueldo || 0), 0);
+  const libres = paisesLibres(e).sort((x, y) => PAISES_SA[y].pob - PAISES_SA[x].pob);
+  for (const prov of libres) {
+    const c = costoAbrirLocal(e, prov);
+    if (e.plata < c.total * 1.5 + fijos * 2) continue;
+    abrirLocal(e, prov, e.plata > c.total * 3 ? 'senior' : 'junior');
+    break;
+  }
+  if (!cumpleRequisito(e, 'deportivo') && empleadosContratados(e) < cupoEquipo(e) && !e.equipo.anuncio) publicarAnuncio(e, 'disenador', Math.round(mediaSueldo(e, 'disenador', 'deportivo') / 1000) * 1000);
+  if (e.equipo.anuncio?.candidato?.puesto === 'disenador' && e.equipo.anuncio.candidato.variante === 'deportivo') contratar(e, 'anuncio');
+}
+
+// El mundo: abre regiones en orden (inversión media), equipa cuando no da abasto, lanza el producto regional y hace publicidad.
+function manejarMundo(e) {
+  if (!e.mundo || e.meta !== 'mundo') return;
+  const colchon2 = colchon(e) * 3 + 50_000_000;
+  for (const s of e.mundo.sucursales) {
+    const c = cuentaSucursal(e, s);
+    const mejora = costoMejoraSucursal(e, s);
+    if (mejora !== null && c.demanda > c.capacidad * 0.9 && e.plata > mejora + colchon2) mejorarSucursal(e, s.region);
+    if (!s.regional && s.rep >= MUNDO.repRegional && e.plata > costoRegional(e, s) + colchon2) lanzarRegional(e, s.region);
+    if (!s.publicidad && e.plata > colchon2) cambiarPublicidadSucursal(e, s.region, true);
+  }
+  if (puedeAbrirSucursal(e).ok) {
+    const orden = regionesLibres(e).sort((a, b) => REGIONES_MUNDO[a].nivel - REGIONES_MUNDO[b].nivel);
+    for (const r of orden) {
+      if (!puedeAbrirSucursal(e, r).ok) continue;
+      const inv = e.plata > costoAperturaSucursal(e, r, 'alta') * 3 + colchon2 ? 'alta' : 'media';
+      if (e.plata > costoAperturaSucursal(e, r, inv) + colchon2) abrirSucursal(e, r, inv);
+      break;
+    }
+  }
+}
+
+// El espacio: compra la sublimadora en cuanto puede, prueba un traje por semana hasta pasar el 90% y entrega.
+function manejarEspacio(e) {
+  if (e.meta !== 'espacio') return;
+  if (puedeComprarSublimadora(e).ok && e.plata > e.espacio.precio * 1.6) comprarSublimadora(e);
+  if (!enMision(e)) return;
+  const x = e.espacio;
+  if ((x.mostrado === null || x.mostrado < ESPACIO.aprobar) && puedeProbar(e).ok) probarTrajes(e);
+  if (puedeEntregar(e).ok && x.mostrado !== null && x.mostrado >= ESPACIO.aprobar) entregarTrajesAhora(e);
 }
 
 // En el país: abrir locales (de las provincias más pobladas a las menos), defensas, Lelo y ofertas.
 function manejarPais(e, eventos) {
-  if (!enPais(e) || e.mejorDelPais) return;
+  manejarSudamerica(e);
+  manejarMundo(e);
+  manejarEspacio(e);
+  if (!enPais(e) || (e.mejorDelPais && !e.sud)) return;
   if (e.pedirNombreSA) ponerNombreTaller(e, 'Talleres Prueba', true);
-  for (const m of Object.keys(e.pais.defensas)) if (!e.pais.defensas[m] && e.plata > 2_000_000) cambiarDefensaPais(e, m, true);
+  if (e.meta === 'pais') for (const m of Object.keys(e.pais.defensas)) if (!e.pais.defensas[m] && e.plata > 2_000_000) cambiarDefensaPais(e, m, true);
   // Lelo va al local con menos reputación (se puede cambiar una vez por mes)
   const peor = [...e.pais.locales].sort((x, y) => x.rep - y.rep)[0];
   if (peor) asignarLelo(e, peor.prov);
@@ -131,6 +187,10 @@ export function planRazonable(e, eventos) {
   const vendedor = presentes(e, 'vendedor')[0];
   const plan = { horasRedes: 0, feria: !pais && stockTotal(e) >= 2, curso: null, decision: { tintura: 'limpia', propaganda: 'desmiente', roboEmpleado: 'iguala', gripe: 'descansa' }, transporte: 'flete' };
   if (!eventos) Object.assign(plan.decision, { diez: 'nada', comedor: 'no', maraton: 'no', streamer: 'no', tele: 'no' });
+  // Sudamérica y el mundo: paga si le sobra la plata
+  const sobra = e.plata > colchon(e) * 3 + 30_000_000;
+  Object.assign(plan.decision, { exclusiva: sobra ? 'contraoferta' : 'deja' });
+  for (const id of ['feriaInt', 'puerto', 'influencer', 'copias', 'aduana', 'torneo']) plan.decision[id] = sobra ? 'paga' : 'no';
   if (plan.feria && vendedor && horasEmpleado(e, vendedor, {}) >= 8) plan.feriaVendedor = vendedor.id;
   const horasVend = presentes(e, 'vendedor').reduce((t, v) => t + horasEmpleado(e, v, { feriaVendedor: plan.feriaVendedor }), 0);
   plan.horasRedes = Math.max(0, Math.ceil(redesNecesarias - horasVend));
@@ -152,6 +212,7 @@ export function planRazonable(e, eventos) {
       const margen = pedidas[id] ? (pais ? Math.ceil(pedidas[id] * 0.05) : 1) : 0;
       producir[id] = Math.max(0, pedidas[id] + empresa[id] + combos + margen + extra - e.stock[id]);
     }
+    if (enMision(e)) producir.traje = Math.max(0, e.espacio.trajes + 6 - e.stock.traje);
     const p2 = { producir };
     if (pais && !validarPlan(e, p2).ok) {
       // Lo que no entra en las horas se terceriza (primero baja la producción hasta que entre)

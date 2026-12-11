@@ -64,6 +64,13 @@ export const IMAGENES = {
   mapaSobre: { archivo: 'mapa-sobre.png', emoji: '✉️', texto: 'Pedido' },
   mapaLocal: { archivo: 'mapa-local.png', emoji: '📍', texto: 'Local' },
   mapaBase: { archivo: 'mapa-base.png', emoji: '⭐', texto: 'Tu taller' },
+  // Sudamérica, el mundo y el espacio (v0.40). Sin archivo todavía: se ve el emoji (ver docs/PROMPTS.md).
+  elContinental: { archivo: null, emoji: '📰', texto: 'El Continental' },
+  gerente: { archivo: null, emoji: '🧳', texto: 'Gerente de filial' },
+  mapaBarco: { archivo: null, emoji: '🚢', texto: 'Contenedor' },
+  traje: { archivo: null, emoji: '🧑‍🚀', texto: 'Traje espacial' },
+  alien: { archivo: null, emoji: '👽', texto: 'Alienígena' },
+  interplanetaria: { archivo: null, emoji: '🛸', texto: 'Sublimadora interplanetaria' },
 };
 
 const CARPETA = 'assets/img/';

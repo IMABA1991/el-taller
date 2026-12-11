@@ -20,7 +20,14 @@ import {
   gastosLocalesDelMes, provinciasLibres, costoAbrirLocal, alquilerLocal, sueldoEncargado, ofertaPaisVigente, tomarOfertaPais, enCamino,
   costoTraslado, cumpleRequisito, puedeOfertarLicitacion, coberturaRRHH, tieneRRHH, horasCostura, elegirGenero,
   inflacionActual, clientesDeLaSemana, rechazarCliente, marcasRanking,
+  enSudamerica, enMundo, enEspacio, conFiliales, nombreZona, paisesLibres, PAISES_SA, SUDAMERICA, TRANSPORTE_INT, RIVALES_SA, repLicitacion,
 } from './engine.js';
+import {
+  elegirTransporteInt, exclusivaHasta, nombreSocio, nivelDesbloqueado, regionesLibres, costoAperturaSucursal, probAperturaSucursal,
+  puedeAbrirSucursal, abrirSucursal, costoMejoraSucursal, mejorarSucursal, costoRegional, lanzarRegional, costoPublicidadSucursal,
+  cambiarPublicidadSucursal, cuentaSucursal, progresoMundo, puedeComprarSublimadora, comprarSublimadora, costoPrueba, puedeProbar,
+  probarTrajes, puedeEntregar, entregarTrajesAhora, enMision, REGIONES_MUNDO, NIVELES_MUNDO, MUNDO, ESPACIO,
+} from './mundo.js';
 import { guardar, cargar, borrar } from './storage.js';
 import {
   iniciarNube, alCambiar, estadoNube, entrarConGoogle, salir, bajarPartida, subirPartida,
@@ -29,7 +36,7 @@ import {
 import { imagen } from './arte.js';
 import { sonido, sonidoDeEvento, alternarSonido, sonidoActivo, flotar, contar } from './efectos.js';
 import { escenaTaller, maquinasDeLaEscena } from './escena.js';
-import { mapaPais, leyendaMapa, datosMapaSemana, animadorMapa, duracionDiaMapa } from './mapa.js';
+import { mapaPais, leyendaMapa, datosMapaSemana, animadorMapa, duracionDiaMapa, mapaSudamerica, mapaMundo } from './mapa.js';
 
 const app = document.getElementById('app');
 let partida = null;
@@ -80,6 +87,8 @@ let seleccionTerc = null; // pedidos marcados para tercerizar (null = sin modo s
 let origenForm = { provincia: '', municipio: '', genero: '' }; // provincia y municipio al arrancar
 let localForm = { prov: null, variante: 'junior' }; // local que pensás abrir
 let cambioEnc = null; // local al que le estás cambiando el encargado
+let filialForm = { prov: null, variante: 'junior' }; // filial que pensás abrir (Sudamérica)
+let sucursalForm = { region: null, inversion: 'media' }; // sucursal que pensás abrir (mundo)
 let plataVista = null; // para mostrar el número que salta cuando cambia la plata
 const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -245,7 +254,8 @@ const RANKINGS = {
   rapido: { titulo: 'Más rápido', explica: 'Semanas desde el arranque hasta ganar la etapa: menos es mejor.' },
   lejos: { titulo: 'Más lejos', campo: 'lejos', explica: 'Hasta qué etapa llegaste y con cuánta reputación.' },
 };
-const ETAPAS_RANKING = ['Ciudad', 'Provincia', 'País', '🏆 Ganó el país'];
+const ETAPAS_RANKING = ['Ciudad', 'Provincia', 'País', 'Sudamérica', 'Mundo', 'Misión espacial', '🚀 Ganó el juego'];
+const ETAPAS_RAPIDO = { ciudad: 'Ciudad', provincia: 'Provincia', pais: 'País', sudamerica: 'Sudamérica', mundo: 'Mundo', espacio: 'Espacio' };
 const PALABRAS_FEAS = ['puto', 'puta', 'mierda', 'pelotud', 'boludo', 'forro', 'concha', 'pija', 'verga', 'culo', 'trolo', 'negro de', 'mogolic', 'retrasad', 'nazi', 'hitler', 'idiota', 'imbecil', 'imbécil', 'garcha', 'choto', 'orto'];
 
 function validarApodo(a) {
@@ -273,8 +283,8 @@ function mejoresMarcas(prev, e, apodo) {
     actualizado: Date.now(),
   };
   if (d.ganancia > d.facturacion) d.ganancia = d.facturacion;
-  const minimos = { ciudad: 15, provincia: 40, pais: 80 };
-  for (const k of ['ciudad', 'provincia', 'pais']) {
+  const minimos = { ciudad: 15, provincia: 40, pais: 80, sudamerica: 150, mundo: 220, espacio: 225 };
+  for (const k of Object.keys(minimos)) {
     const v = [prev?.[k], m[k]].filter((x) => Number.isInteger(x) && x >= minimos[k]);
     if (v.length) d[k] = Math.min(...v);
   }
@@ -285,7 +295,7 @@ let rankingEnCurso = false;
 async function actualizarRanking() {
   if (!miRanking || !partida || rankingEnCurso) return;
   const nuevo = mejoresMarcas(miRanking, partida, miRanking.apodo);
-  const cambia = ['facturacion', 'ganancia', 'lejos', 'semana', 'ciudad', 'provincia', 'pais'].some((k) => nuevo[k] !== miRanking[k]);
+  const cambia = ['facturacion', 'ganancia', 'lejos', 'semana', 'ciudad', 'provincia', 'pais', 'sudamerica', 'mundo', 'espacio'].some((k) => nuevo[k] !== miRanking[k]);
   if (!cambia) return;
   rankingEnCurso = true;
   try { await guardarMiRanking(nuevo); miRanking = nuevo; } catch { /* se reintenta en el próximo guardado */ }
@@ -299,7 +309,7 @@ const plataCorta = (n) => {
 };
 function valorRanking(clave, d) {
   if (clave === 'rapido') return `${d[etapaRapido]} semanas`;
-  if (clave === 'lejos') return d.etapa >= 3 ? ETAPAS_RANKING[3] : `${ETAPAS_RANKING[d.etapa]} · ${d.rep}/100`;
+  if (clave === 'lejos') return d.etapa >= 6 ? ETAPAS_RANKING[6] : `${ETAPAS_RANKING[d.etapa]} · ${d.rep}${d.etapa === 5 ? '%' : '/100'}`;
   return plataCorta(d[RANKINGS[clave].campo]);
 }
 
@@ -311,7 +321,7 @@ async function pantallaRanking(volver, mensaje = '') {
   const { usuario, listo } = estadoNube();
   const pintar = (lista, puesto, error = '') => {
     const tabs = Object.entries(RANKINGS).map(([k, r]) => `<button type="button" class="chico ${k === clave ? 'elegido' : ''}" data-pestana="${k}">${r.titulo}</button>`).join('');
-    const subtabs = clave === 'rapido' ? `<div class="alterna" style="margin-top:6px">${['ciudad', 'provincia', 'pais'].map((k) => `<button type="button" class="chico ${k === etapaRapido ? 'elegido' : ''}" data-etapa="${k}">${{ ciudad: 'Ciudad', provincia: 'Provincia', pais: 'País' }[k]}</button>`).join('')}</div>` : '';
+    const subtabs = clave === 'rapido' ? `<div class="alterna" style="margin-top:6px">${Object.entries(ETAPAS_RAPIDO).map(([k, t]) => `<button type="button" class="chico ${k === etapaRapido ? 'elegido' : ''}" data-etapa="${k}">${t}</button>`).join('')}</div>` : '';
     const filas = lista === null ? '<p class="suave">Cargando…</p>'
       : !lista.length ? '<p class="suave">Todavía no hay nadie en este ranking. ¡Podés ser el primero!</p>'
       : `<ol class="ranking">${lista.map((d, i) => `<li class="${usuario && d.uid === usuario.uid ? 'yo' : ''}"><span class="puesto">${i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}.`}</span><span class="apodo">${escaparTexto(d.apodo)}</span><span class="valor">${valorRanking(clave, d)}</span></li>`).join('')}</ol>`;
@@ -530,16 +540,16 @@ function bloqueEncabezado(e, extra = '') {
   const conDia = ciudad && extra.includes('paso-semana');
   if (conDia) extra = extra.replace(/<\/div>/, ` · ${ciudad}</div>`);
   const fecha = `${c.semanaDelMes}° sem. de ${c.nombreMes.toLowerCase()}${c.anio > 1 ? ` · año ${c.anio}` : ''}${ciudad && !conDia ? ` · ${ciudad}` : ''}`;
-  const lugarMeta = e.meta === 'pais' ? 'país' : e.meta === 'provincia' ? 'provincia' : 'ciudad';
+  const cab = repCabecera(e);
   return `<div class="encabezado">
       <div class="fila principal">
         <span class="plata">${plata(e.plata)}</span>
         <span class="botones-cabecera"><button class="sonido-boton" id="sonidoBoton" aria-label="${sonidoActivo() ? 'Silenciar' : 'Activar sonido'}">${sonidoActivo() ? '🔊' : '🔇'}</button><button class="menu-boton" id="menuBoton" aria-label="Menú">⋮</button></span>
       </div>
-      <div class="rep-cabecera" title="Reputación: llegá a 100 para ser el mejor de ${e.meta === 'pais' ? 'el país' : e.meta === 'provincia' ? 'la provincia' : 'la ciudad'}">
-        <span class="rep-num">⭐ <b>${Math.floor(e.rep)}</b><small>/100</small></span>
-        <span class="rep-barra"><span style="width:${pct(e.rep)}"></span></span>
-        <span class="rep-meta">reputación ${lugarMeta}</span>
+      <div class="rep-cabecera" title="${cab.titulo}">
+        <span class="rep-num">${cab.ico} <b>${Math.floor(cab.valor)}</b><small>${cab.de}</small></span>
+        <span class="rep-barra"><span style="width:${pct(cab.valor)}"></span></span>
+        <span class="rep-meta">${cab.texto}</span>
       </div>
       <div class="fecha">${fecha}</div>
       ${extra}
@@ -549,6 +559,15 @@ function bloqueEncabezado(e, extra = '') {
         <button id="reiniciar" class="peligro">${confirmarReinicio ? 'Tocá de nuevo para borrar la partida' : 'Empezar de nuevo'}</button>
       </div>` : ''}
     </div>`;
+}
+
+// Lo que se muestra arriba, al lado de la plata: la reputación de la meta actual (en el mundo, el progreso;
+// en la misión espacial, la última prueba de los trajes).
+function repCabecera(e) {
+  if (enEspacio(e)) return { ico: '👽', valor: e.espacio?.mostrado ?? 0, de: '%', texto: e.espacio?.mostrado === null || e.espacio?.mostrado === undefined ? 'especificaciones: sin probar' : 'especificaciones (última prueba)', titulo: `Los trajes tienen que cumplir el ${ESPACIO.aprobar}% de las especificaciones` };
+  if (enMundo(e)) return { ico: '🌍', valor: progresoMundo(e), de: '/100', texto: 'mundo (sucursales en 80)', titulo: 'Llegá a 80 en las 8 regiones y mantené Sudamérica en 100' };
+  const lugar = { sudamerica: ['Sudamérica', 'Sudamérica'], pais: ['país', 'el país'], provincia: ['provincia', 'la provincia'] }[e.meta] || ['ciudad', 'la ciudad'];
+  return { ico: '⭐', valor: e.rep, de: '/100', texto: `reputación ${lugar[0]}`, titulo: `Reputación: llegá a 100 para ser el mejor de ${lugar[1]}` };
 }
 
 // Secciones contraíbles: cada tarjeta con título lleva un +/− arriba a la derecha (se recuerda por título).
@@ -692,7 +711,13 @@ function bloqueEstado(e) {
   else estadoPrestamo = `Opción B · ${p.cuotasPagadas + p.cuotasPerdonadas}/${p.cuotas} cuotas de ${plata(p.cuota)}${p.atrasadas ? ` · ${p.atrasadas} atrasada(s)` : ''}`;
   // Rival: Lelo en la ciudad; en la provincia, Traicio Nero (lo que publicó La Voz de Adentro)
   let rival;
-  if (enPais(e)) {
+  if (enSudamerica(e)) {
+    rival = Object.entries(e.sud.rivales).map(([id, x]) => `<div class="stat"><div class="etiqueta con-avatar" style="align-items:center">${imagen(id, 'avatar mini')}<span>${RIVALES_SA[id].nombre}</span></div><div class="valor" style="font-size:${x.visible === null ? '.85rem' : '1.1rem'}">${x.visible === null ? 'Sin noticias todavía' : `${x.visible}/100`}</div><div class="barra"><span style="width:${pct(x.visible || 0)}"></span></div>${x.mesVisible ? `<div class="detalle suave">Según El Continental (${x.mesVisible.toLowerCase()})</div>` : ''}</div>`).join('');
+  } else if (enMundo(e) || enEspacio(e)) {
+    const m = e.mundo;
+    rival = `<div class="stat"><div class="etiqueta">Sudamérica (tu casa matriz)</div><div class="valor">${Math.floor(e.rep)}/100</div><div class="barra"><span style="width:${pct(e.rep)}"></span></div></div>
+      <div class="stat"><div class="etiqueta">Sucursales en el mundo</div><div class="valor">${m?.sucursales.length || 0}/8</div><div class="detalle suave">${nombreSocio(e)} cobró ${plata(m?.comisiones || 0)} de comisiones</div></div>`;
+  } else if (enPais(e)) {
     const t = e.pais.topa;
     const valor = e.mejorDelPais ? 'Segundo' : t.visible === null ? 'Sin noticias todavía' : `${t.visible}/100`;
     rival = `<div class="stat"><div class="etiqueta con-avatar" style="align-items:center">${imagen('topa', 'avatar mini')}<span>${TOPA.nombre} (la marca de toda la vida)</span></div><div class="valor" style="font-size:${t.visible === null ? '.85rem' : '1.1rem'}">${valor}</div><div class="barra"><span style="width:${pct(e.mejorDelPais ? 0 : t.visible || 0)}"></span></div>${t.mesVisible && !e.mejorDelPais ? `<div class="detalle suave">Según InfoArg (${t.mesVisible.toLowerCase()})</div>` : ''}</div>`;
@@ -705,14 +730,16 @@ function bloqueEstado(e) {
   }
   return `<div class="tarjeta">
       <div class="stats">
-        <div class="stat"><div class="etiqueta">Reputación (${enPais(e) ? 'país: promedio de tus locales' : enProvincia(e) ? 'provincia' : 'ciudad'})</div><div class="valor">${Math.floor(e.rep)}/100</div><div class="barra"><span style="width:${pct(e.rep)}"></span></div></div>
+        ${enMundo(e) || enEspacio(e) ? '' : `<div class="stat"><div class="etiqueta">Reputación (${e.sud ? 'Sudamérica: promedio de los 10 países' : enPais(e) ? 'país: promedio de tus locales' : enProvincia(e) ? 'provincia' : 'ciudad'})</div><div class="valor">${Math.floor(e.rep)}/100</div><div class="barra"><span style="width:${pct(e.rep)}"></span></div></div>`}
+        ${e.sud ? `<div class="stat"><div class="etiqueta">Argentina (promedio de tus locales)</div><div class="valor">${Math.floor(e.sud.repArg)}/100</div><div class="barra"><span style="width:${pct(e.sud.repArg)}"></span></div></div>
+        <div class="stat"><div class="etiqueta">Dólar exportador</div><div class="valor">${e.sud.dolar >= 1 ? '+' : '−'}${Math.abs(Math.round((e.sud.dolar - 1) * 100))}%</div><div class="detalle suave">Lo que vendés afuera vale ${e.sud.dolar >= 1 ? 'más' : 'menos'} que lo normal</div></div>` : ''}
         ${rival}
         <div class="stat"><div class="etiqueta">Experiencia</div><div class="valor">${Math.floor(e.exp)}/100</div><div class="barra"><span style="width:${pct(e.exp)}"></span></div></div>
         <div class="stat"><div class="etiqueta">Cansancio</div><div class="valor">${Math.round(e.cansancio)}/100</div><div class="barra cansancio"><span style="width:${pct(e.cansancio)}"></span></div></div>
         <div class="stat"><div class="etiqueta">Préstamo</div><div class="valor" style="font-size:.85rem">${estadoPrestamo}</div></div>
         <div class="stat"><div class="etiqueta">Confianza del tío</div><div class="valor">${confianzaTio(e)}/100</div></div>
         <div class="stat"><div class="etiqueta">Equipo · ${localActual(e).nombre.toLowerCase()}</div><div class="valor">${empleadosContratados(e)}/${cupoEquipo(e)}${e.equipo.empleados.some((x) => x.esLelo) ? ' + Lelo' : ''}</div></div>
-        ${enPais(e) ? `<div class="stat"><div class="etiqueta">Locales de venta</div><div class="valor">${e.pais.locales.length}/${Object.keys(PROVINCIAS_AR).length}</div></div><div class="stat"><div class="etiqueta">En camino a los locales</div><div class="valor">${enCamino(e)}</div></div>` : ''}
+        ${enPais(e) ? `<div class="stat"><div class="etiqueta">Locales de venta</div><div class="valor">${e.pais.locales.filter((l) => !l.ext).length}/${Object.keys(PROVINCIAS_AR).length}</div></div>${e.sud ? `<div class="stat"><div class="etiqueta">Filiales</div><div class="valor">${e.pais.locales.filter((l) => l.ext).length}/${Object.keys(PAISES_SA).length}</div></div>` : ''}<div class="stat"><div class="etiqueta">En camino</div><div class="valor">${enCamino(e)}</div></div>` : ''}
         <div class="stat"><div class="etiqueta">Sueldos por mes</div><div class="valor">${plata(e.equipo.empleados.reduce((t, x) => t + x.sueldo, 0))}</div></div>
         ${bloqueInflacion(e)}
       </div>
@@ -790,8 +817,8 @@ function bloqueComprasYReinicio(e) {
   const local = localActual(e);
   return `<div class="tarjeta sec-finanzas">
       <h2>Comprar y pagar</h2>
-      ${Object.keys(MAQUINAS).filter((m) => !e.maquinas[m] && (!MAQUINAS[m].desdePais || enPais(e))).map((m) => `<button class="boton secundario" data-comprar="${m}">Comprar ${MAQUINAS[m].nombre.toLowerCase()} (${plata(MAQUINAS[m].precio)})</button>`).join('') || '<p class="suave">Ya tenés todas las máquinas.</p>'}
-      <p class="suave">${Object.keys(MAQUINAS).filter((m) => !e.maquinas[m] && !MAQUINAS[m].desdePais).length ? 'Plancha 30x30: remeras, mangas largas y buzos. Plancha 1x1 m: los mismos en full color, al doble de precio. Calandra: combos para las licitaciones de clubes.' : ''}</p>
+      ${Object.keys(MAQUINAS).filter((m) => !e.maquinas[m] && (!MAQUINAS[m].desdePais || enPais(e)) && !MAQUINAS[m].desdeEspacio).map((m) => `<button class="boton secundario" data-comprar="${m}">Comprar ${MAQUINAS[m].nombre.toLowerCase()} (${plata(MAQUINAS[m].precio)})</button>`).join('') || '<p class="suave">Ya tenés todas las máquinas.</p>'}
+      <p class="suave">${Object.keys(MAQUINAS).filter((m) => !e.maquinas[m] && !MAQUINAS[m].desdePais && !MAQUINAS[m].desdeEspacio).length ? 'Plancha 30x30: remeras, mangas largas y buzos. Plancha 1x1 m: los mismos en full color, al doble de precio. Calandra: combos para las licitaciones de clubes.' : ''}</p>
       ${enPais(e) && (!e.maquinas.costura || !e.maquinas.bordado) ? `<p class="suave">Estación de costura: con costureros, el corte y la costura de cada combo (${Math.round(horasCostura({ exp: 0 }) * 60)} min) ya no te toca a vos, y podés entrar a licitaciones que piden corte especializado. Estación de bordado: gorras y remeras bordadas (casi el doble de precio), chombas para empresas y escudos bordados para clubes; la manejan solo los bordadores (o vos).</p>` : ''}
       ${p.opcion === 'A' && !p.pagado ? `<button class="boton secundario" id="pagarTio">Pagarle al tío ahora (${plata(p.vencido ? p.deuda : costoPagoAnticipadoA(e.semana, p))})</button>` : ''}
       ${bloquePrestamoNuevo(e)}
@@ -815,6 +842,7 @@ function grillaStock(e) {
 
 // Partes de "Comprar y pagar" para la escena: cada máquina, el tío (celular) y la mudanza (puerta).
 function htmlMaquinaDomingo(e, m) {
+  if (m === 'interplanetaria') return bloqueEspacio(e);
   const mq = MAQUINAS[m];
   const prods = Object.keys(PRODUCTOS).filter((id) => PRODUCTOS[id].maquina === m);
   const lista = prods.map((id) => PRODUCTOS[id].nombre.toLowerCase()).join(', ');
@@ -930,8 +958,9 @@ function bloqueLicitacion(e) {
       </div>
       <div class="alterna"><button class="chico" id="ofertar">${a.oferta ? 'Cambiar oferta' : 'Presentar oferta'}</button>${a.oferta ? '<button class="chico" id="noOfertar">Retirar oferta</button>' : ''}</div>`;
   return `<div class="tarjeta sec-trabajo">
-      <h2>🏟️ Licitación${segunda ? ' de segunda' : ''}: ${a.club}</h2>
-      <p class="suave">${a.combos} combos (camiseta + short) en ${a.plazo} semanas. Precio de referencia ${plata(a.precioRef)} por combo; cada uno te cuesta ${plata(a.costo)}. Acá pesan mucho el precio que ofrecés y tu reputación; la calidad suma, pero menos (tu reputación hoy: ${Math.floor(e.rep)} · tu calidad: ${calidadLicitacion(e)}). Compiten ${a.rivales.length} taller${a.rivales.length > 1 ? 'es' : ''} más${segunda ? ', y en la segunda hay quien ofrece apenas arriba del mínimo' : ''}. El club adelanta el ${Math.round(a.sena * 100)}%${a.cobroSemanas ? ` y el resto lo paga ${a.cobroSemanas} semanas después de entregar` : ''}; lo que no entregues paga ${a.multa} veces su costo de multa.</p>
+      <h2>🏟️ Licitación${segunda ? ' de segunda' : a.tipo === 'primera' ? ' de primera' : ''}: ${a.club}</h2>
+      ${a.tipo === 'primera' ? `<div class="con-avatar">${imagen('niko')}${imagen('ardidos')}<p><strong>Se presentan Niko y Ardidos.</strong> Esta vez se les puede ganar: el club es argentino y te mira por tu reputación en Argentina. Si lo vestís vos, suma +${SUDAMERICA.repPrimera} en Argentina y en cada filial. Hace falta un diseñador deportivo.</p></div>` : ''}
+      <p class="suave">${a.combos} combos (camiseta + short) en ${a.plazo} semanas. Precio de referencia ${plata(a.precioRef)} por combo; cada uno te cuesta ${plata(a.costo)}. Acá pesan mucho el precio que ofrecés y tu reputación; la calidad suma, pero menos (tu reputación hoy: ${Math.floor(repLicitacion(e, a))}${a.tipo === 'primera' ? ' en Argentina' : ''} · tu calidad: ${calidadLicitacion(e)}). Compiten ${a.rivales.length} taller${a.rivales.length > 1 ? 'es' : ''} más${segunda ? ', y en la segunda hay quien ofrece apenas arriba del mínimo' : ''}. El club adelanta el ${Math.round(a.sena * 100)}%${a.cobroSemanas ? ` y el resto lo paga ${a.cobroSemanas} semanas después de entregar` : ''}; lo que no entregues paga ${a.multa} veces su costo de multa.</p>
       ${grande}${reqs}${pie}
     </div>`;
 }
@@ -963,11 +992,200 @@ function bloqueProvincia(e) {
 }
 
 // ---------- País: locales, encargados, Lelo, defensas y ofertas ----------
-const nombreProv = (id) => PROVINCIAS_AR[id].nombre;
+const nombreProv = (id) => nombreZona(id);
 function htmlRasgosEncargado(enc) {
   if (!enc.visible) return '<div><span class="rasgo">Cómo es: lo vas a conocer trabajando</span></div>';
   if (!enc.rasgos.length) return '<div class="detalle">Ni fu ni fa: nada para destacar.</div>';
   return enc.rasgos.map((r) => { const x = ENCARGADO.rasgos[r]; return `<div><span class="rasgo ${x.bueno ? 'bueno' : 'malo'}">${x.nombre}</span> <span class="detalle">${x.efecto}</span></div>`; }).join('');
+}
+
+// Un local (o una filial) con su encargado, su reputación y sus botones.
+function htmlLocal(e, l, { leloAca, puedeMoverLelo }) {
+  const enc = l.encargado;
+  const v = ENCARGADO.variantes[enc.variante];
+  const titulo = l.ext ? (enc.genero === 'mujer' ? 'Gerenta' : 'Gerente') : (enc.genero === 'mujer' ? 'Encargada' : 'Encargado');
+  const excl = l.ext ? exclusivaHasta(e, l.prov) : null;
+  return `<div class="local">
+      <div class="cabeza-local"><strong>${nombreProv(l.prov)}${l.origen ? ' <span class="chip">tu ciudad</span>' : ''}${leloAca(l.prov) ? ' <span class="chip">Lelo</span>' : ''}${excl ? ' <span class="chip alerta">exclusividad rival</span>' : ''}</strong><span>${Math.floor(l.rep)}/100</span></div>
+      <div class="barra"><span style="width:${pct(l.rep)}"></span></div>
+      <div class="detalle con-avatar">${imagen('encargado', 'avatar mini', enc.genero)}<span>${titulo}: ${enc.nombre} (${v.nombre.toLowerCase()}, ${plata(enc.sueldo)} por mes) · alquiler ${plata(alquilerLocal(e, l))}</span></div>
+      ${excl ? `<div class="detalle">Hasta ${excl === e.semana ? 'esta semana' : `dentro de ${excl - e.semana + 1} semanas`} vende un ${Math.round(SUDAMERICA.exclusiva.baja * 100)}% menos.</div>` : ''}
+      ${htmlRasgosEncargado(enc)}
+      <div class="alterna">
+        ${e.leloComercial && !leloAca(l.prov) && puedeMoverLelo ? `<button class="chico" data-lelo="${l.prov}">Mandar a Lelo acá</button>` : ''}
+        ${cambioEnc === l.prov ? Object.entries(ENCARGADO.variantes).map(([id, x]) => `<button class="chico" data-encargado="${l.prov}" data-variante="${id}">${x.nombre} (${plata(sueldoEncargado(e, id, Boolean(l.ext)))})</button>`).join('') + '<button class="chico" id="cancelarEnc">Cancelar</button>'
+          : `<button class="chico" data-cambiar-enc="${l.prov}">Cambiar ${l.ext ? 'gerente' : 'encargado'}</button>`}
+      </div>
+    </div>`;
+}
+
+// Lo que dice el corcho en Sudamérica, el mundo y el espacio.
+function textoEtapaAvanzada(e) {
+  if (enSudamerica(e)) return `<strong>Peleás Sudamérica contra ${RIVALES_SA.niko.nombre} y ${RIVALES_SA.ardidos.nombre}.</strong> La reputación de Sudamérica es el promedio de los 10 países (Argentina y una filial por país). Las dos marcas suben despacio pero no paran, y la primera que llega a 100 se queda con el continente: El Continental te cuenta cómo vienen una vez por mes. Vestir a un club de primera suma en todos lados.`;
+  if (enMundo(e)) return `<strong>Peleás el mundo.</strong> ${nombreSocio(e)} abre las sucursales (tocá la puerta). Hace falta 80 en las 8 regiones con Sudamérica en 100 al mismo tiempo: si descuidás los locales y las filiales, la matriz baja.`;
+  if (enEspacio(e)) return e.espacio?.fase === 'mision' ? '<strong>Misión espacial en marcha.</strong> Todo el taller hace trajes. Probalos y corregí antes de que venza el plazo.' : '<strong>Sos la mejor marca del mundo.</strong> Pero en todos los diarios del planeta hay una sola noticia: los alienígenas.';
+  return '';
+}
+
+// ---------- Sudamérica: filiales ----------
+function bloqueSudamerica(e) {
+  if (!conFiliales(e)) return '';
+  const lel = e.pais.lelo;
+  const leloAca = (prov) => e.leloComercial && lel?.local === prov;
+  const puedeMoverLelo = e.leloComercial && (!lel.local || e.semana >= lel.cambio + LELO_COMERCIAL.cambioCada);
+  const filiales = e.pais.locales.filter((l) => l.ext).sort((a, b) => a.rep - b.rep);
+  let html = `<div class="tarjeta sec-trabajo">
+      <h2>Tus filiales en Sudamérica (${filiales.length}/${Object.keys(PAISES_SA).length})</h2>
+      ${mapaSudamerica(e, { seleccion: filialForm.prov })}
+      <p class="suave">La reputación de Sudamérica es el promedio de los 10 países: Argentina (tus locales) y una filial por país. Un país sin filial cuenta 0. Las filiales venden como los locales, pero lo que mandás pasa la aduana, se cobra en dólares (con retenciones) y crecen más despacio: hay que hacerse conocer.${enSudamerica(e) ? ` ${RIVALES_SA.niko.nombre} y ${RIVALES_SA.ardidos.nombre} firman exclusividades con los comercios para dejarte sin dónde vender.` : ''}</p>
+      ${filiales.map((l) => htmlLocal(e, l, { leloAca, puedeMoverLelo })).join('') || '<p>Todavía no abriste ninguna filial.</p>'}
+    </div>`;
+  const libres = paisesLibres(e).sort((a, b) => nombreProv(a).localeCompare(nombreProv(b), 'es'));
+  if (libres.length) {
+    if (!filialForm.prov || !libres.includes(filialForm.prov)) filialForm.prov = libres[0];
+    const c = costoAbrirLocal(e, filialForm.prov);
+    html += `<div class="tarjeta sec-finanzas">
+      <h2>Abrir una filial</h2>
+      <label class="campo"><span>País</span><select class="selector" id="paisFilial">${libres.map((id) => `<option value="${id}" ${id === filialForm.prov ? 'selected' : ''}>${nombreProv(id)}</option>`).join('')}</select></label>
+      <p>${pistaProvincia(filialForm.prov)}</p>
+      <p class="suave">Alquiler: ${plata(c.alquiler)} por mes. Para abrir pagás el primer mes y el armado, los trámites y el lanzamiento (${plata(c.armado)}${c.descuento ? ', a mitad de precio por la expansión inmediata' : ''}): <strong>${plata(c.total)}</strong>. El gerente cobra el doble que un encargado de local:</p>
+      ${Object.entries(ENCARGADO.variantes).map(([id, x]) => `<label class="interruptor">
+        <span><strong>${x.nombre}</strong> · ${plata(sueldoEncargado(e, id, true))} por mes<br><span class="suave">${id === 'senior' ? 'Rinde más y trae solo virtudes.' : id === 'junior' ? 'Rinde bien, a veces pierde algún pedido, y trae una virtud y un defecto.' : 'Barato, pero rinde menos y trae dos defectos.'}</span></span>
+        <input type="radio" name="varianteFilial" value="${id}" ${filialForm.variante === id ? 'checked' : ''}>
+      </label>`).join('')}
+      <button class="boton secundario" id="abrirFilial">Abrir la filial de ${nombreProv(filialForm.prov)} (${plata(c.total)})</button>
+    </div>`;
+  }
+  html += `<div class="tarjeta sec-trabajo">
+      <h2>Envíos al exterior</h2>
+      <p class="suave">Cómo mandás la mercadería a las filiales (se elige acá y vale para todas las semanas).</p>
+      ${Object.entries(TRANSPORTE_INT).filter(([, t]) => t.nombre).map(([id, t]) => `<label class="interruptor">
+        <span><strong>${t.nombre}</strong> · ${Math.round(t.parte * 100)}% de lo que mandás<br><span class="suave">${t.detalle}</span></span>
+        <input type="radio" name="transporteInt" value="${id}" ${e.sud.transporte === id ? 'checked' : ''}>
+      </label>`).join('')}
+    </div>`;
+  return html;
+}
+
+// ---------- El mundo: sucursales por región ----------
+function bloqueMundo(e) {
+  if (!e.mundo) return '';
+  const m = e.mundo;
+  const socio = nombreSocio(e);
+  let html = `<div class="tarjeta sec-trabajo">
+      <h2>Tus sucursales en el mundo (${m.sucursales.length}/8)</h2>
+      ${mapaMundo(e, { seleccion: sucursalForm.region })}
+      <p class="suave">Para ser el mejor del mundo: <strong>80 de reputación en las 8 regiones</strong> y Sudamérica (tu casa matriz) en 100 al mismo tiempo. Cada sucursal es un negocio propio: vende según su reputación y su equipamiento. Si no da abasto, pierde reputación. ${socio} se queda con el 10% de lo que gana cada una.</p>
+      ${m.sucursales.map((s) => {
+        const R = REGIONES_MUNDO[s.region];
+        const c = cuentaSucursal(e, s);
+        const mejora = costoMejoraSucursal(e, s);
+        const sig = MUNDO.equipos[s.equipo + 1];
+        return `<div class="local">
+          <div class="cabeza-local"><strong>${R.nombre} <span class="chip">nivel ${R.nivel}</span>${s.rep >= MUNDO.ganar ? ' <span class="chip">✔ 80</span>' : ''}</strong><span>${Math.floor(s.rep)}/100</span></div>
+          <div class="barra"><span style="width:${pct(s.rep)}"></span></div>
+          <div class="detalle">${MUNDO.equipos[s.equipo].nombre} · atiende el ${Math.round(c.atiende * 100)}% de lo que le piden · deja ${plata(c.ganancia)} por semana${c.atiende < 0.8 ? ' · <strong>no da abasto: pierde reputación</strong>' : ''}</div>
+          <div class="detalle">${s.regional ? `Ya vende ${R.producto.toLowerCase()}.` : `Producto de la región: ${R.producto.toLowerCase()} (${s.rep >= MUNDO.repRegional ? `lanzarlo cuesta ${plata(costoRegional(e, s))}` : `se lanza desde ${MUNDO.repRegional} de reputación`}).`}</div>
+          <label class="interruptor"><span><strong>Publicidad local</strong> · ${plata(costoPublicidadSucursal(e, s))} por semana<br><span class="suave">La reputación crece un ${Math.round(MUNDO.publicidad.extra * 100)}% más rápido.</span></span><input type="checkbox" data-pub-suc="${s.region}" ${s.publicidad ? 'checked' : ''}></label>
+          <div class="alterna">
+            ${sig ? `<button class="chico" data-mejorar="${s.region}">Pasar a ${sig.nombre.toLowerCase()} (${plata(mejora)})</button>` : ''}
+            ${!s.regional && s.rep >= MUNDO.repRegional ? `<button class="chico" data-regional="${s.region}">Lanzar el producto regional</button>` : ''}
+          </div>
+        </div>`;
+      }).join('') || `<p>Todavía no hay sucursales. ${socio} está listo para viajar.</p>`}
+    </div>`;
+  // Abrir una sucursal
+  const libres = regionesLibres(e);
+  const nivel = nivelDesbloqueado(e);
+  if (m.viaje) html += `<div class="tarjeta"><p>✈️ <strong>${socio} está en ${REGIONES_MUNDO[m.viaje.region].nombre}</strong> tratando de abrir la sucursal (${Math.round(m.viaje.prob * 100)}% de chances). Vuelve con la respuesta ${m.viaje.vuelve - e.semana <= 1 ? 'esta semana' : `en ${m.viaje.vuelve - e.semana} semanas`}.</p></div>`;
+  else if (libres.length) {
+    const posibles = libres.filter((id) => REGIONES_MUNDO[id].nivel <= nivel);
+    if (!sucursalForm.region || !posibles.includes(sucursalForm.region)) sucursalForm.region = posibles[0] || null;
+    const p = puedeAbrirSucursal(e, sucursalForm.region);
+    html += `<div class="tarjeta sec-finanzas">
+      <h2>Abrir una sucursal</h2>
+      <p class="suave">${socio} viaja a la región, paga el viaje y la instalación y vuelve en ${MUNDO.semanasViaje} semanas con la respuesta. Si sale mal se pierde lo invertido y puede volver a intentar más adelante. Para abrir en un nivel hay que tener en 100 una sucursal del nivel anterior.</p>
+      ${posibles.length ? `<label class="campo"><span>Región</span><select class="selector" id="regionSuc">${posibles.map((id) => `<option value="${id}" ${id === sucursalForm.region ? 'selected' : ''}>${REGIONES_MUNDO[id].nombre} (nivel ${REGIONES_MUNDO[id].nivel})</option>`).join('')}</select></label>
+      <p class="suave">Nivel ${REGIONES_MUNDO[sucursalForm.region].nivel}: costos y precios x${NIVELES_MUNDO[REGIONES_MUNDO[sucursalForm.region].nivel].mult}, dificultad para vender ${NIVELES_MUNDO[REGIONES_MUNDO[sucursalForm.region].nivel].dificultad.toLowerCase()}. Producto propio: ${REGIONES_MUNDO[sucursalForm.region].producto.toLowerCase()}.</p>
+      ${Object.entries(MUNDO.inversiones).map(([id, x]) => `<label class="interruptor">
+        <span><strong>Inversión ${x.nombre.toLowerCase()}</strong> · ${plata(costoAperturaSucursal(e, sucursalForm.region, id))}<br><span class="suave">Arranca con ${x.rep} de reputación · ${Math.round(probAperturaSucursal(e, sucursalForm.region, id) * 100)}% de que salga bien</span></span>
+        <input type="radio" name="inversion" value="${id}" ${sucursalForm.inversion === id ? 'checked' : ''}>
+      </label>`).join('')}
+      ${p.ok ? `<button class="boton secundario" id="abrirSucursal">Mandar a ${socio} a ${REGIONES_MUNDO[sucursalForm.region].nombre}</button>` : `<p><strong>${p.motivo}</strong></p>`}` : `<p>Para seguir abriendo, primero llevá a 100 una sucursal de nivel ${nivel}.</p>`}
+      ${libres.some((id) => REGIONES_MUNDO[id].nivel > nivel) ? `<p class="suave">Todavía cerradas: ${libres.filter((id) => REGIONES_MUNDO[id].nivel > nivel).map((id) => REGIONES_MUNDO[id].nombre).join(', ')}.</p>` : ''}
+    </div>`;
+  }
+  return html;
+}
+
+// ---------- La misión espacial ----------
+function bloqueEspacio(e) {
+  const x = e.espacio;
+  if (!x) return '';
+  if (x.fase === 'noticia') {
+    const p = puedeComprarSublimadora(e);
+    return `<div class="tarjeta mision">
+      <h2>👽 La misión final</h2>
+      <div class="con-avatar">${imagen('alien')}<p style="margin:0">Se descubrió una especie alienígena y <strong>no tiene qué ponerse</strong>. Si alguien en el planeta puede vestirlos, sos vos.</p></div>
+      <p>Necesitan <strong>${x.trajes} trajes espaciales</strong> que cumplan al menos el <strong>${ESPACIO.aprobar}%</strong> de sus especificaciones, en ${ESPACIO.plazo.min} a ${ESPACIO.plazo.max} semanas. Para hacerlos hace falta la <strong>sublimadora interplanetaria</strong>: ${plata(x.precio)}.</p>
+      <p class="suave">Ojo: mientras hagas trajes, todo el taller trabaja para ellos. Los locales y las filiales no reciben nada (Sudamérica pierde reputación) y las sucursales venden la mitad. Los gastos siguen. Juntá un buen colchón antes de arrancar.</p>
+      ${p.ok ? '<button class="boton" id="comprarSublimadora">Comprar la sublimadora y aceptar la misión</button>' : `<p><strong>${p.motivo}</strong></p>`}
+    </div>`;
+  }
+  if (x.fase !== 'mision') return '';
+  const faltan = x.vence - e.semana;
+  const pp = puedeProbar(e);
+  const pe = puedeEntregar(e);
+  return `<div class="tarjeta mision">
+      <h2>🚀 Misión espacial</h2>
+      <p>Trajes hechos: <strong>${e.stock.traje || 0} de ${x.trajes}</strong>. Plazo: ${faltan <= 0 ? '<strong>se entregan esta semana</strong>' : `${faltan} semana${faltan === 1 ? '' : 's'}`}. Se hacen el sábado en la sublimadora (${Math.round(horasPorUnidad(e, 'traje') * 60)} min cada uno, entre vos y tus operarios).</p>
+      <div class="barra"><span style="width:${pct(((e.stock.traje || 0) / x.trajes) * 100)}"></span></div>
+      <p>${x.mostrado === null ? 'Todavía no probaste ningún traje: no sabés cuánto cumplen.' : `Última prueba: cumplen el <strong>${x.mostrado}%</strong> de las especificaciones (después corregiste los moldes).`} Hace falta el ${ESPACIO.aprobar}%.</p>
+      ${x.pruebas.length ? `<p class="suave">Pruebas: ${x.pruebas.map((t) => `${t.resultado}%`).join(' → ')}</p>` : ''}
+      <p class="suave">Cada prueba gasta un traje, ${ESPACIO.prueba.horas} h tuyas y ${plata(costoPrueba(e))}. Te dice cuánto cumplen y con eso corregís los moldes (los trajes ya hechos se retocan al entregar). Una por semana. Si al vencer el plazo no están todos o no cumplen, los alienígenas se lo van a tomar muy mal.</p>
+      <div class="alterna">
+        ${pp.ok ? '<button class="chico" id="probarTrajes">Probar un traje</button>' : `<span class="suave">${pp.motivo}</span>`}
+        ${pe.ok && !x.entregarYa ? '<button class="chico" id="entregarTrajes">Entregar los trajes esta semana</button>' : x.entregarYa ? '<span class="chip">se entregan esta semana</span>' : ''}
+      </div>
+    </div>`;
+}
+
+function conectarAvanzado() {
+  const pf = document.getElementById('paisFilial');
+  if (pf) pf.onchange = () => { filialForm.prov = pf.value; refrescar(); };
+  app.querySelectorAll('.mapa [data-pais-sa]').forEach((el) => {
+    el.onclick = () => {
+      if (!paisesLibres(partida).includes(el.dataset.paisSa)) return;
+      filialForm.prov = el.dataset.paisSa; sonido('click'); refrescar();
+      document.getElementById('paisFilial')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  });
+  app.querySelectorAll('input[name="varianteFilial"]').forEach((r) => { r.onchange = () => { filialForm.variante = r.value; refrescar(); }; });
+  const af = document.getElementById('abrirFilial');
+  if (af) af.onclick = () => accionCompra(abrirLocal(partida, filialForm.prov, filialForm.variante));
+  app.querySelectorAll('input[name="transporteInt"]').forEach((r) => { r.onchange = () => { elegirTransporteInt(partida, r.value); guardarPartida(); refrescar(); }; });
+  // Mundo
+  const rs = document.getElementById('regionSuc');
+  if (rs) rs.onchange = () => { sucursalForm.region = rs.value; refrescar(); };
+  app.querySelectorAll('.mapa [data-region]').forEach((el) => {
+    el.onclick = () => {
+      if (!regionesLibres(partida).includes(el.dataset.region)) return;
+      sucursalForm.region = el.dataset.region; sonido('click'); refrescar();
+    };
+  });
+  app.querySelectorAll('input[name="inversion"]').forEach((r) => { r.onchange = () => { sucursalForm.inversion = r.value; refrescar(); }; });
+  const as = document.getElementById('abrirSucursal');
+  if (as) as.onclick = () => accionCompra(abrirSucursal(partida, sucursalForm.region, sucursalForm.inversion));
+  app.querySelectorAll('[data-mejorar]').forEach((b) => { b.onclick = () => accionCompra(mejorarSucursal(partida, b.dataset.mejorar)); });
+  app.querySelectorAll('[data-regional]').forEach((b) => { b.onclick = () => accionCompra(lanzarRegional(partida, b.dataset.regional)); });
+  app.querySelectorAll('[data-pub-suc]').forEach((i) => { i.onchange = (ev) => accionCompra(cambiarPublicidadSucursal(partida, i.dataset.pubSuc, ev.target.checked)); });
+  // Espacio
+  const cs = document.getElementById('comprarSublimadora');
+  if (cs) cs.onclick = () => accionCompra(comprarSublimadora(partida));
+  const pt = document.getElementById('probarTrajes');
+  if (pt) pt.onclick = () => accionCompra(probarTrajes(partida));
+  const et = document.getElementById('entregarTrajes');
+  if (et) et.onclick = () => accionCompra(entregarTrajesAhora(partida));
 }
 
 function bloquePais(e) {
@@ -975,27 +1193,13 @@ function bloquePais(e) {
   const lel = e.pais.lelo;
   const leloAca = (prov) => e.leloComercial && lel?.local === prov;
   const puedeMoverLelo = e.leloComercial && (!lel.local || e.semana >= lel.cambio + LELO_COMERCIAL.cambioCada);
-  const locales = [...e.pais.locales].sort((a, b) => (b.origen ? 1 : 0) - (a.origen ? 1 : 0) || a.rep - b.rep);
-  let html = `<div class="tarjeta sec-trabajo">
-      <h2>Tus locales (${e.pais.locales.length})</h2>
+  const locales = [...e.pais.locales].filter((l) => !l.ext).sort((a, b) => (b.origen ? 1 : 0) - (a.origen ? 1 : 0) || a.rep - b.rep);
+  let html = bloqueSudamerica(e) + `<div class="tarjeta sec-trabajo">
+      <h2>Tus locales (${locales.length})</h2>
       ${mapaPais(e, { seleccion: localForm.prov })}
       ${leyendaMapa()}
-      <p class="suave">Tocá una provincia sin local para ver cuánto cuesta abrir ahí. Venden ellos: juntan pedidos en la semana, el sábado producís y mandás, y llegan la semana siguiente. La reputación del país es el promedio de tus locales: un local nuevo arranca en 0. Cuantos más locales, más rápido crecen todos.</p>
-      ${locales.map((l) => {
-        const enc = l.encargado;
-        const v = ENCARGADO.variantes[enc.variante];
-        return `<div class="local">
-          <div class="cabeza-local"><strong>${nombreProv(l.prov)}${l.origen ? ' <span class="chip">tu ciudad</span>' : ''}${leloAca(l.prov) ? ' <span class="chip">Lelo</span>' : ''}</strong><span>${Math.floor(l.rep)}/100</span></div>
-          <div class="barra"><span style="width:${pct(l.rep)}"></span></div>
-          <div class="detalle con-avatar">${imagen('encargado', 'avatar mini', enc.genero)}<span>${enc.genero === 'mujer' ? 'Encargada' : 'Encargado'}: ${enc.nombre} (${v.nombre.toLowerCase()}, ${plata(enc.sueldo)} por mes) · alquiler ${plata(alquilerLocal(e, l))}</span></div>
-          ${htmlRasgosEncargado(enc)}
-          <div class="alterna">
-            ${e.leloComercial && !leloAca(l.prov) && puedeMoverLelo ? `<button class="chico" data-lelo="${l.prov}">Mandar a Lelo acá</button>` : ''}
-            ${cambioEnc === l.prov ? Object.entries(ENCARGADO.variantes).map(([id, x]) => `<button class="chico" data-encargado="${l.prov}" data-variante="${id}">${x.nombre} (${plata(sueldoEncargado(e, id))})</button>`).join('') + '<button class="chico" id="cancelarEnc">Cancelar</button>'
-              : `<button class="chico" data-cambiar-enc="${l.prov}">Cambiar encargado</button>`}
-          </div>
-        </div>`;
-      }).join('')}
+      <p class="suave">${e.sud ? 'Argentina cuenta como uno de los 10 países: su reputación es el promedio de tus locales. Si no les mandás lo que piden, baja.' : 'Tocá una provincia sin local para ver cuánto cuesta abrir ahí. Venden ellos: juntan pedidos en la semana, el sábado producís y mandás, y llegan la semana siguiente. La reputación del país es el promedio de tus locales: un local nuevo arranca en 0. Cuantos más locales, más rápido crecen todos.'}</p>
+      ${locales.map((l) => htmlLocal(e, l, { leloAca, puedeMoverLelo })).join('')}
       ${e.leloComercial && !puedeMoverLelo ? `<p class="suave">A Lelo lo podés cambiar de local una vez por mes (en ${lel.cambio + LELO_COMERCIAL.cambioCada - e.semana} semana${lel.cambio + LELO_COMERCIAL.cambioCada - e.semana === 1 ? '' : 's'}).</p>` : ''}
       ${cambioEnc ? '<p class="suave">Cambiar de encargado cuesta medio sueldo del que se va, más lo trabajado en el mes.</p>' : ''}
     </div>`;
@@ -1067,6 +1271,7 @@ function conectarPais() {
   const to = document.getElementById('tomarOferta');
   if (to) to.onclick = () => accionCompra(tomarOfertaPais(partida, document.getElementById('ofertaLocal')?.value));
   app.querySelectorAll('[data-defensa-pais]').forEach((i) => { i.onchange = (ev) => accionCompra(cambiarDefensaPais(partida, i.dataset.defensaPais, ev.target.checked)); });
+  conectarAvanzado();
 }
 
 function conectarProvincia() {
@@ -1121,7 +1326,7 @@ function htmlCandidato(c, origen, indice, extra = '') {
 
 function htmlEmpleado(e, x) {
   const h = horasEmpleado(e, x, semEquipoPub());
-  const tarea = x.esLelo ? (e.leloComercial ? `gerente comercial${e.pais?.lelo?.local ? ` en el local de ${PROVINCIAS_AR[e.pais.lelo.local].nombre}` : ''}: ahí consigue un ${Math.round(LELO_COMERCIAL.clientes * 100)}% más de clientes y la reputación crece el triple` : e.leloGerente ? `gerencia: −${Math.round((1 - LELO_GERENTE.errores) * 100)}% de errores en todo el taller y te cansás desde las ${LELO_GERENTE.umbralCansancio} h` : 'producción') : ['disenador', 'rrhh'].includes(x.puesto) ? textoTarea(x) : PUESTOS[x.puesto].tarea;
+  const tarea = x.esLelo ? (e.leloComercial ? `${e.sud ? 'director de expansión' : 'gerente comercial'}${e.pais?.lelo?.local ? ` en ${PAISES_SA[e.pais.lelo.local] ? 'la filial' : 'el local'} de ${nombreZona(e.pais.lelo.local)}` : ''}: ahí consigue un ${Math.round(LELO_COMERCIAL.clientes * 100)}% más de clientes y la reputación crece el triple` : e.leloGerente ? `gerencia: −${Math.round((1 - LELO_GERENTE.errores) * 100)}% de errores en todo el taller y te cansás desde las ${LELO_GERENTE.umbralCansancio} h` : 'producción') : ['disenador', 'rrhh'].includes(x.puesto) ? textoTarea(x) : PUESTOS[x.puesto].tarea;
   let acciones = '';
   if (x.pideAumento) {
     acciones += `<span class="detalle">Te pide un aumento a ${plata(x.pideAumento)}.</span>
@@ -1340,11 +1545,13 @@ function pantallaPublicidad() {
     </div>` : '', alerta: puedeHacerPromo(e) },
     { zona: 'celular', html: bloqueTio(e), soloEscena: true },
     { zona: 'corcho', html: fecha ? `<div class="tarjeta tio con-avatar">${imagen('calendario')}<p>${fecha}</p></div>` : '', alerta: !!fecha },
-    { zona: 'corcho', html: enPais(e) ? `<div class="tarjeta"><p>${e.mejorDelPais ? `<strong>${nombreDelTaller(e)} es la marca del país.</strong> La pelea por Sudamérica llega en la próxima versión: mientras tanto, podés seguir jugando.` : `<strong>Peleás el país contra ${TOPA.nombre}.</strong> Tu taller ya no vende: produce y hace publicidad de marca. Venden los locales, y la reputación del país es el promedio de todos. ${TOPA.nombre} sube despacio, pero no para: InfoArg te cuenta cómo viene una vez por mes.`}</p></div>`
+    { zona: 'corcho', html: bloqueEspacio(e), alerta: enMision(e) ? puedeProbar(e).ok : e.espacio?.fase === 'noticia' && puedeComprarSublimadora(e).ok },
+    { zona: 'corcho', html: e.sud ? `<div class="tarjeta con-avatar">${imagen(enSudamerica(e) ? 'elContinental' : enEspacio(e) ? 'alien' : 'logo')}<p>${textoEtapaAvanzada(e)}</p></div>` : enPais(e) ? `<div class="tarjeta"><p>${e.mejorDelPais ? `<strong>${nombreDelTaller(e)} es la marca del país.</strong>` : `<strong>Peleás el país contra ${TOPA.nombre}.</strong> Tu taller ya no vende: produce y hace publicidad de marca. Venden los locales, y la reputación del país es el promedio de todos. ${TOPA.nombre} sube despacio, pero no para: InfoArg te cuenta cómo viene una vez por mes.`}</p></div>`
       : e.mejorDeLaProvincia ? `<div class="tarjeta"><p><strong>${nombreDelTaller(e)} es el mejor de la provincia.</strong></p></div>`
       : enProvincia(e) ? `<div class="tarjeta"><p><strong>Peleás la provincia contra ${TRAICIO.nombre}.</strong> ${leloDeViaje(e) ? 'Lelo anda de vacaciones por Santa Clara del Mar.' : ''} Cada venta suma menos reputación que en la ciudad, pero los pedidos de empresas y las licitaciones suman mucho.</p></div>`
       : e.reconquista ? `<div class="tarjeta"><p><strong>Perdiste la provincia.</strong> Volvé a ser el mejor de la ciudad para revancharte: Lelo te la está peleando.</p></div>` : '' },
     { zona: 'corcho', html: provincia, alerta: !!(e.licitacion?.abierta && e.licitacion.abierta.semana === e.semana && !e.licitacion.abierta.oferta) },
+    { zona: 'puerta', html: bloqueMundo(e), alerta: Boolean(e.mundo && !e.mundo.viaje && enMundo(e) && puedeAbrirSucursal(e).ok && regionesLibres(e).some((id) => REGIONES_MUNDO[id].nivel <= nivelDesbloqueado(e))) },
     { zona: 'puerta', html: bloquePais(e) },
     { zona: 'puerta', html: enPais(e) ? '' : `<div class="tarjeta sec-feria">
       <div class="con-avatar" style="align-items:center">${imagen('feria', 'avatar mini')}<h2 style="margin:0">Feria del domingo</h2></div>
@@ -1512,7 +1719,7 @@ function pantallaPedidos() {
   const sem = e.semanaEnCurso;
   const pedidas = unidadesPedidas(sem);
   const empresaU = unidadesEmpresa(e);
-  const productos = Object.keys(PRODUCTOS).filter((id) => e.maquinas[PRODUCTOS[id].maquina] && (!PRODUCTOS[id].soloPedido || (id === 'combo' && e.licitacion?.contrato) || e.stock[id] || empresaU[id]));
+  const productos = Object.keys(PRODUCTOS).filter((id) => e.maquinas[PRODUCTOS[id].maquina] && (!PRODUCTOS[id].soloPedido || (id === 'combo' && e.licitacion?.contrato) || (id === 'traje' && enMision(e)) || e.stock[id] || empresaU[id]));
   const v = validarPlan(e, plan);
   const precio = (p) => precioPedido(p, sem);
   const costoTerc = (p) => Math.round(PRODUCTOS[p.producto].precio * p.cantidad * (p.factorTerc || TERCERIZAR.max));
@@ -1525,13 +1732,13 @@ function pantallaPedidos() {
       ${lineaOperarios(e)}
       ${lista.map((id) => {
         const pr = PRODUCTOS[id];
-        const necesita = pedidas[id] + empresa[id] + (id === 'combo' ? combos : 0);
+        const necesita = pedidas[id] + empresa[id] + (id === 'combo' ? combos : 0) + (id === 'traje' && enMision(e) ? e.espacio.trajes : 0);
         const faltan = Math.max(0, necesita - e.stock[id] - plan.producir[id]);
         return `<div class="producto">
           ${imagen(id)}
           <div class="info">
             <div class="nombre">${pr.nombre}</div>
-            <div class="detalle">Pedidos ${necesita}${empresa[id] || (id === 'combo' && combos) ? ` (${empresa[id] ? `${empresa[id]} de empresas` : `${combos} del club`})` : ''} · stock ${e.stock[id]} · ${faltan > 0 ? `<span class="faltan">faltan ${faltan}</span>` : necesita ? '<span class="cubierto">cubierto ✔</span>' : 'sin pedidos'}<br>${Math.round(horasPorUnidad(e, id) * 60)} min c/u · costo ${plata(pr.costo)}</div>
+            <div class="detalle">${id === 'traje' ? 'Para la misión' : 'Pedidos'} ${necesita}${empresa[id] || (id === 'combo' && combos) ? ` (${empresa[id] ? `${empresa[id]} de empresas` : `${combos} del club`})` : ''} · stock ${e.stock[id]} · ${faltan > 0 ? `<span class="faltan">faltan ${faltan}</span>` : necesita ? '<span class="cubierto">cubierto ✔</span>' : 'sin pedidos'}<br>${Math.round(horasPorUnidad(e, id) * 60)} min c/u · costo ${plata(pr.costo)}</div>
           </div>
           <div class="paso">
             <button data-menos="${id}" aria-label="Menos">−</button>
@@ -1544,7 +1751,7 @@ function pantallaPedidos() {
       <p class="suave" style="margin-top:8px">Alguna puede salir mal en la prensa. Cuanta más experiencia tengas, menos errores vas a cometer: producir una de más te cubre.</p>
       <p class="suave">${enPais(e) ? 'Lo que te sobre queda en stock para la semana que viene. Pero no acumules mucho: lo guardado siempre se termina rompiendo.' : 'Lo que te sobre queda en stock para llevar a la feria del domingo. Pero no acumules mucho: lo guardado siempre se termina rompiendo.'}</p>
     </div>` : '');
-  const faltanDe = (id) => Math.max(0, pedidas[id] + empresa[id] + (id === 'combo' ? combos : 0) - e.stock[id] - plan.producir[id]);
+  const faltanDe = (id) => Math.max(0, pedidas[id] + empresa[id] + (id === 'combo' ? combos : 0) + (id === 'traje' && enMision(e) ? e.espacio.trajes : 0) - e.stock[id] - plan.producir[id]);
   const maqs = maquinasDeLaEscena(e, { fantasmas: false });
   const empresas = bloqueEmpresas(e);
   const partes = [
@@ -1666,13 +1873,13 @@ function pantallaPedidos() {
 
 // País: pedidos agrupados por local, y el traslado.
 function htmlPedidosPais(e, sem, precio, costoTerc) {
-  if (!sem.pedidos.length) return '<p class="suave">Los locales no juntaron pedidos esta semana.</p>';
+  if (!sem.pedidos.length) return enMision(e) ? '<p class="suave">Esta semana todo el taller trabaja para los alienígenas: no hay pedidos.</p>' : '<p class="suave">Los locales no juntaron pedidos esta semana.</p>';
   const porLocal = {};
   for (const p of sem.pedidos) (porLocal[p.local] = porLocal[p.local] || []).push(p);
   return Object.entries(porLocal).map(([prov, ps]) => {
     const l = e.pais.locales.find((x) => x.prov === prov);
     const todos = ps.every((x) => x.rechazado);
-    return `<div class="grupo-local">Local de ${PROVINCIAS_AR[prov].nombre}${l?.origen ? ' (tu ciudad: no necesita traslado)' : ''} <button class="chico" data-rechazar-local="${prov}">${todos ? 'Aceptar todo' : 'Rechazar todo'}</button></div>
+    return `<div class="grupo-local">${l?.ext ? 'Filial' : 'Local'} de ${nombreZona(prov)}${l?.origen ? ' (tu ciudad: no necesita traslado)' : l?.ext ? ' (por la aduana)' : ''} <button class="chico" data-rechazar-local="${prov}">${todos ? 'Aceptar todo' : 'Rechazar todo'}</button></div>
       ${ps.map((p) => `<div class="pedido ${p.rechazado ? 'rechazado' : ''}">
         <div class="info">
           <div class="nombre">${p.cantidad} ${nombreUnidades(p.producto, p.cantidad)}</div>
@@ -1688,10 +1895,11 @@ function htmlPedidosPais(e, sem, precio, costoTerc) {
 
 function bloqueTransporte(e, sem) {
   if (!enPais(e)) return '';
-  const aMandar = sem.pedidos.filter((p) => !p.rechazado && !e.pais.locales.find((l) => l.prov === p.local)?.origen);
+  const aMandar = sem.pedidos.filter((p) => { const l = e.pais.locales.find((x) => x.prov === p.local); return !p.rechazado && !l?.origen && !l?.ext; });
   const valor = (t) => aMandar.reduce((x, p) => x + costoTraslado(e, precioPedido(p, sem), p.local, t), 0);
   return `<div class="tarjeta sec-trabajo">
       <h2>Traslado a los locales</h2>
+      ${e.sud ? `<p class="suave">A las filiales se manda con ${TRANSPORTE_INT[e.sud.transporte].nombre.toLowerCase()} (se cambia el domingo, en la puerta).</p>` : ''}
       <p class="suave">Lo que entregás hoy viaja esta semana y llega a los locales el domingo que viene. En el camino puede pasar de todo: roturas, mercadería sucia, "colaboraciones" en un control, robos... Lo que no llega cuenta como no entregado en ese local.${aMandar.length ? '' : ' Esta semana no hay nada para mandar fuera de tu ciudad.'}</p>
       ${Object.entries(TRANSPORTE).filter(([, t]) => t.nombre).map(([id, t]) => `<label class="interruptor">
         <span><strong>${t.nombre}</strong>${aMandar.length ? ` · unos ${plata(valor(id))}` : ''}<br><span class="suave">${t.detalle}</span></span>
@@ -1819,7 +2027,7 @@ function pantallaResumen(r) {
       <div class="res-tiles">
         <div class="res-tile"><div class="etiqueta">Ingresos</div><div class="valor positivo">+${plata(r.ingresos)}</div></div>
         <div class="res-tile"><div class="etiqueta">Gastos</div><div class="valor negativo">−${plata(r.gastos)}</div></div>
-        <div class="res-tile"><div class="etiqueta">⭐ Reputación</div><div class="valor">${repTxt} <span class="suave" style="font-size:.85rem">(${r.repDelta >= 0 ? '+' : ''}${String(r.repDelta).replace('.', ',')})</span></div><div class="barra anima"><span style="width:${pct(r.rep)}"></span></div></div>
+        <div class="res-tile"><div class="etiqueta">⭐ ${partida?.mundo ? 'Sudamérica (matriz)' : 'Reputación'}</div><div class="valor">${repTxt} <span class="suave" style="font-size:.85rem">(${r.repDelta >= 0 ? '+' : ''}${String(r.repDelta).replace('.', ',')})</span></div><div class="barra anima"><span style="width:${pct(r.rep)}"></span></div></div>
         ${r.gananciaMes !== undefined ? `<div class="res-tile"><div class="etiqueta">📅 Resultado del mes</div><div class="valor ${r.gananciaMes >= 0 ? 'positivo' : 'negativo'}">${plata(r.gananciaMes)}</div></div>` : `<div class="res-tile"><div class="etiqueta">🏦 En la caja</div><div class="valor">${plata(r.plata)}</div></div>`}
       </div>
     </div>
@@ -1833,13 +2041,13 @@ function pantallaResumen(r) {
         <ul class="eventos">${resto.map((ev) => `<li class="${ev.tipo}">${ev.texto}</li>`).join('')}</ul></details>` : ''}
     </div>
     <div class="barra-inferior"><div class="contenido">
-      <button class="boton" id="seguir">${r.hito === 'quiebra' ? 'Ver final' : ['mejorDeLaCiudad', 'mejorDeLaProvincia', 'perdisteProvincia', 'reconquista', 'mejorDelPais', 'perdistePais'].includes(r.hito) ? 'Seguir' : 'Siguiente semana'}</button>
+      <button class="boton" id="seguir">${['quiebra', 'mejorDelEspacio', 'extincion'].includes(r.hito) ? 'Ver final' : ['mejorDeLaCiudad', 'mejorDeLaProvincia', 'perdisteProvincia', 'reconquista', 'mejorDelPais', 'perdistePais', 'mejorDeSudamerica', 'perdisteSudamerica', 'mejorDelMundo'].includes(r.hito) ? 'Seguir' : 'Siguiente semana'}</button>
     </div></div>
   `;
   contar(document.getElementById('resNeto'), neto, (n) => `${n >= 0 ? '+' : '−'}${plata(Math.abs(Math.round(n)))}`);
   const tipos = r.eventos.map((ev) => ev.tipo);
   setTimeout(() => {
-    if (r.hito && r.hito !== 'quiebra' && !['perdisteProvincia', 'perdistePais'].includes(r.hito)) sonido('logro');
+    if (r.hito && !['quiebra', 'extincion', 'perdisteProvincia', 'perdistePais', 'perdisteSudamerica'].includes(r.hito)) sonido('logro');
     else if (tipos.includes('desastre')) sonido('desastre');
     else sonido(neto >= 0 ? 'cobro' : 'gasto');
   }, 250);
@@ -1847,7 +2055,13 @@ function pantallaResumen(r) {
     const e = partida;
     if (r.hito === 'mejorDeLaCiudad') pantallaLogro();
     else if (r.hito === 'mejorDeLaProvincia') pantallaPaisArranque(r);
-    else if (r.hito === 'mejorDelPais') pantallaHito('¡La marca del país! 🏆', [`${nombreDelTaller(e)} llegó a 100 en todo el país antes que ${TOPA.nombre}.`, 'La pelea por Sudamérica (contra las grandes marcas deportivas) llega en la próxima versión. Mientras tanto, podés seguir jugando.']);
+    else if (r.hito === 'mejorDelPais') pantallaHito('¡La marca del país! 🏆', [`${nombreDelTaller(e)} llegó a 100 en todo el país antes que ${TOPA.nombre}.`, ...introSudamerica(e)], 'Arrancar Sudamérica');
+    else if (r.hito === 'perdisteSudamerica') pantallaHito(`${r.rivalSud || 'Una gran marca'} se quedó con Sudamérica 😖`, [`Llegó a 100 antes que vos. Cerraste las filiales (recuperaste ${plata(r.recupero || 0)}).`, `${TOPA.nombre} aprovechó para volver a pelearte el país: arranca con ${SUDAMERICA.alPerder.topa} y tus locales quedaron con ${SUDAMERICA.alPerder.repArg} como mucho. Conservás las máquinas, la plata y el equipo. Ganá otra vez el país y vas de nuevo por Sudamérica.`], 'A revancharse');
+    else if (r.hito === 'mejorDeSudamerica') pantallaHito('¡La marca de Sudamérica! 🏆', [`${nombreDelTaller(e)} llegó a 100 en los 10 países antes que ${RIVALES_SA.niko.nombre} y ${RIVALES_SA.ardidos.nombre}.`,
+      `Ahora, <strong>el mundo</strong>. ${e.mundo?.socio === 'chuchu' ? 'Como Lelo no está, Chuchu se ofrece de socio comercial externo ("conozco gente en todas las echtaciones del mundo")' : 'Lelo deja el taller y pasa a ser tu socio comercial externo'}: viaja a abrir una sucursal por región y se queda con el 10% de lo que gane cada una.`,
+      'Hay 8 regiones en 3 niveles: Centroamérica y África primero; después Asia Sur y Europa del Este; por último Norteamérica, Europa del Oeste y Asia Norte (todo cuesta el doble o el cuádruple, y cuesta más vender). Para abrir un nivel tenés que tener en 100 una sucursal del nivel anterior.',
+      'Para ser el mejor del mundo: 80 en las 8 regiones, con Sudamérica en 100 al mismo tiempo. Si descuidás los locales y las filiales, la matriz baja.'], 'Al mundo');
+    else if (r.hito === 'mejorDelMundo') pantallaHito('¡La mejor marca del mundo! 🌍', [`${nombreDelTaller(e)} tiene sucursales con nombre en las 8 regiones y Sudamérica sigue siendo suya.`, 'Pero hay una noticia en todos los diarios del planeta: <strong>se descubrió una especie alienígena. Y no tiene qué ponerse.</strong>', `Necesitan ${e.espacio?.trajes} trajes espaciales. Para hacerlos hace falta la sublimadora interplanetaria (${plata(e.espacio?.precio || 0)}), la máquina más cara del juego. Cuando la compres arranca la misión (está en el corcho).`], 'Seguir');
     else if (r.hito === 'perdistePais') pantallaHito(`${TOPA.nombre} te ganó el país 😖`, [`${TOPA.nombre} llegó a 100: es la marca del país. Tuviste que vender los locales (recuperaste ${plata(r.recupero || 0)}).`, `Volvés a pelear la provincia con ${PAIS.repAlPerder} de reputación. Conservás las máquinas, la plata y el equipo.`, TRAICIO_TEXTOS.vuelta, `Arranca con ${PAIS.repTraicioVuelve} de reputación.`], 'A revancharse');
     else if (r.hito === 'perdisteProvincia') pantallaHito('Traicio te ganó la provincia 😖', [`${TRAICIO.nombre} llegó primero a 100. Perdiste el título y volvés a la ciudad con ${PROVINCIA.repAlPerder} de reputación.`, 'Conservás todo (máquinas, plata y empleados), pero el mercado vuelve a ser el de la ciudad.', `${r.textoLelo || 'Lelo volvió a abrir su taller para competirte.'} Cuando llegues otra vez a 100, se rinde.`], 'A revancharse');
     else if (r.hito === 'reconquista') pantallaHito('¡Otra vez el mejor de la ciudad! 🏆', ['Lelo se rindió otra vez: cerró el taller y se fue un mes a Santa Clara del Mar.', `Arranca la revancha por la provincia: ${TRAICIO.nombre} te espera con ${PROVINCIA.repTraicioRevancha} de reputación.`]);
@@ -1931,6 +2145,41 @@ function pantallaHito(titulo, parrafos, boton = 'Seguir jugando') {
   document.getElementById('seguir').onclick = siguientePantalla;
 }
 
+// Lo que se cuenta al arrancar Sudamérica (al ganar el país, o al continuar una partida que ya lo había ganado).
+function introSudamerica(e) {
+  return [
+    `Ahora arranca la pelea por <strong>Sudamérica</strong> contra las grandes marcas deportivas: ${RIVALES_SA.niko.nombre} y ${RIVALES_SA.ardidos.nombre}. Argentina cuenta como uno de los 10 países; en los otros nueve abrís una <strong>filial</strong> (tocá la puerta del taller).`,
+    'Lo que mandás afuera pasa la aduana y se cobra en dólares (el dólar sube y baja, y el Estado se queda con las retenciones). Las dos marcas firman exclusividades con los comercios para dejar a tus filiales sin dónde vender: podés contraofertar.',
+    `Y llegan las licitaciones de <strong>clubes de primera</strong>: si vestís a uno, lo ve todo el continente.${e.equipo.empleados.some((x) => x.esLelo) && e.leloComercial ? ' Lelo pasa a ser director de expansión: lo mandás a un local o a una filial.' : ''} En la planta industrial grande entran hasta ${LOCALES.plantaGrande.cupo} personas.`,
+  ];
+}
+
+// Los dos finales de la misión espacial.
+function pantallaFinalEspacio(gano) {
+  window.scrollTo(0, 0);
+  const e = partida;
+  const x = e.espacio || {};
+  const f = x.final || {};
+  app.innerHTML = gano ? `
+    <div class="final-espacio">👽🚀👕</div>
+    <h1>¡Sos ${e.genero === 'mujer' ? 'la mejor' : 'el mejor'} del espacio! 🏆</h1>
+    <div class="tarjeta">
+      <p>Los alienígenas desfilan por la galaxia con los trajes de ${nombreDelTaller(e)}: cumplen el ${f.calidad}% de sus especificaciones. Sos ${e.genero === 'mujer' ? 'la creadora' : 'el creador'} de la moda interplanetaria.</p>
+      <p>Empezaste con una máquina de tazas y un préstamo del tío. Terminaste en la semana ${e.semana - 1}, después de ${e.totales.vendidas.toLocaleString('es-AR')} productos vendidos.</p>
+      <p>En las fiestas, el tío no dice nada: levanta la copa y llora. La abuela le cuenta a todo el centro de jubilados. Lelo pide un traje "para la foto". Chuchu pregunta si en el espacio hay trenes.</p>
+    </div>
+    <button class="boton" id="otra">Empezar otra partida</button>` : `
+    <div class="final-espacio">👽💥🌎</div>
+    <h1>Fin de la humanidad 😬</h1>
+    <div class="tarjeta">
+      <p>${f.hechos < x.trajes ? `Entregaste ${f.hechos} de ${x.trajes} trajes.` : `Los trajes cumplían apenas el ${f.calidad}% de las especificaciones.`} Los alienígenas se ofendieron muchísimo y se vengaron con todo el planeta.</p>
+      <p>Sos responsable de la extinción humana. Lo único que quedó en pie es una taza de cerámica con tu logo.</p>
+      <p class="suave">Llegaste a la semana ${e.semana - 1}. La próxima: probá más los trajes antes de entregar.</p>
+    </div>
+    <button class="boton" id="otra">Empezar de nuevo</button>`;
+  document.getElementById('otra').onclick = () => { borrar(); partida = null; pantallaPrestamo(); };
+}
+
 function pantallaQuiebra() {
   window.scrollTo(0, 0);
   app.innerHTML = `
@@ -1946,6 +2195,8 @@ function pantallaQuiebra() {
 
 function siguientePantalla() {
   if (partida.fin === 'quiebra') pantallaQuiebra();
+  else if (partida.fin === 'victoria' || partida.fin === 'extincion') pantallaFinalEspacio(partida.fin === 'victoria');
+  else if (partida.introSud) { delete partida.introSud; guardarPartida(); pantallaHito('¡Llegó Sudamérica! 🌎', [`${nombreDelTaller(partida)} ya es la marca del país.`, ...introSudamerica(partida)], 'Arrancar Sudamérica'); }
   else if (!partida.genero) pantallaGenero();
   else if (partida.pedirNombreSA) pantallaPaisArranque();
   else { window.scrollTo(0, 0); pantallaSemana(); }
