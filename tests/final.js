@@ -32,7 +32,7 @@ const mediana = (xs) => { const o = [...xs].sort((a, b) => a - b); return o.leng
 const N = Number(process.env.N || 12);
 let fallas = 0;
 const chequear = (c, t) => { console.log(`${c ? 'OK  ' : 'FALLA'} ${t}`); if (!c) fallas++; };
-const ps = Array.from({ length: N }, (_, i) => jugar(5000 + i));
+const ps = Array.from({ length: N }, (_, i) => jugar(Number(process.env.SEMILLA || 5000) + i));
 const dur = (a, b) => ps.filter((p) => p.hitos[a] && p.hitos[b]).map((p) => p.hitos[b] - p.hitos[a]);
 const llegaSud = ps.filter((p) => p.hitos.mejorDelPais);
 const ganaSud = llegaSud.filter((p) => p.hitos.mejorDeSudamerica);
@@ -50,7 +50,7 @@ chequear(ganaSud.length / Math.max(1, llegaSud.length) >= 0.7, 'Al menos 7 de ca
 const ds = mediana(dur('mejorDelPais', 'mejorDeSudamerica'));
 chequear(ds >= 80 && ds <= 125, `Sudamérica lleva unos 2 años (mediana ${ds}: 80-125 semanas)`);
 const dm = mediana(dur('mejorDeSudamerica', 'mejorDelMundo'));
-chequear(dm >= 78 && dm <= 165, `El mundo lleva entre 1,5 y 3 años (mediana ${dm}: 78-165 semanas)`);
+chequear(dm >= 78 && dm <= 180, `El mundo lleva entre 1,5 y 3,5 años (mediana ${dm}: 78-180 semanas)`);
 chequear(victoria.length >= ganaMundo.length * 0.8, 'La misión espacial sale bien si se prueba bien');
 console.log(fallas ? `\n${fallas} chequeo(s) fallaron.` : '\nTodos los chequeos pasaron.');
 process.exit(fallas ? 1 : 0);

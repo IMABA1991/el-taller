@@ -738,6 +738,14 @@ export const EMPRESAS = {
 };
 
 export const TERCERIZAR = { min: 0.9, max: 0.95, falla: 0.15, repFalla: -0.02 }; // lo que pagás del precio; 15% de los pedidos salen mal
+// v0.41: tres tercerizadoras. "ajuste" se suma a lo que pagás del precio (factorTerc, 0,90-0,95 sorteado por pedido).
+// Se elige una y vale para todo lo que tercerizás (redes, locales y empresas). Elegir cuesta nada; cambiar, tampoco.
+export const TERCERIZADORAS = {
+  chicho: { nombre: 'Estampados Don Chicho', emoji: '🛵', ajuste: -0.05, falla: 0.2, repFalla: -0.04, frase: 'Barato y te deja más plata, pero "a veces la tinta sale como quiere": falla seguido y los clientes se quejan más.' },
+  rulo: { nombre: 'Sublimados El Rulo', emoji: '🏭', ajuste: 0, falla: 0.15, repFalla: -0.02, frase: 'La de siempre: término medio en precio y en fallas.' },
+  ricotta: { nombre: 'Ricotta Premium', emoji: '🎩', ajuste: 0.06, falla: 0.05, repFalla: -0.01, frase: 'Cara y prolija: casi nunca falla, pero casi no te deja nada. Sirve para cuidar la reputación.' },
+};
+export const TERCERIZADORA_INICIAL = 'rulo';
 
 export const LICITACION = {
   cada: { min: 7, max: 9 },
@@ -842,11 +850,19 @@ export const ENCARGADO = {
     conocido: { nombre: 'Conocido en el pueblo', bueno: true, efecto: 'el local gana reputación un 30% más rápido' },
     puntual: { nombre: 'Puntual con las empresas', bueno: true, efecto: 'las empresas de la zona te piden más seguido' },
     proveedores: { nombre: 'Amigo de los proveedores', bueno: true, efecto: 'lo que vende ese local te cuesta un 10% menos de insumo' },
+    // v0.41
+    ordenado: { nombre: 'Obsesivo con las cajas', bueno: true, efecto: 'cuenta cada caja que llega: los envíos a ese local tienen la mitad de problemas en el camino' },
+    tiktoker: { nombre: 'Tiktoker del barrio', bueno: true, efecto: 'baila con los productos en TikTok: el local vende un 5% más y gana reputación un 10% más rápido' },
+    diplomatico: { nombre: 'Diplomático', bueno: true, efecto: 'le contesta a todo el mundo con buena onda: los ataques de las marcas a ese local hacen la mitad de daño' },
     siestas: { nombre: 'Se toma siestas largas', bueno: false, efecto: 'el local vende un 10% menos' },
     manosLargas: { nombre: 'Manos largas', bueno: false, efecto: 'se queda con un 5% de lo que cobra el local' },
     peleador: { nombre: 'Peleador', bueno: false, efecto: 'se pelea con los clientes: el local pierde 1 de reputación por mes' },
     futbol: { nombre: 'Fanático del fútbol', bueno: false, efecto: 'cierra los días de partido: el local vende un 8% menos' },
     buchon: { nombre: 'Le cuenta todo a la competencia', bueno: false, efecto: 'las marcas atacan ese local tres veces más seguido' },
+    // v0.41
+    chanta: { nombre: 'Chanta', bueno: false, efecto: 'promete cosas que no existen: vende un 5% más, pero el local gana reputación un 15% más lento' },
+    pierdeCajas: { nombre: 'Pierde las cajas', bueno: false, efecto: 'nunca sabe dónde dejó nada: los envíos a ese local tienen un 50% más de problemas en el camino' },
+    dramatico: { nombre: 'Dramático', bueno: false, efecto: 'contesta cada crítica con un video llorando: los ataques de las marcas a ese local hacen el doble de daño' },
   },
   nombres: ['Ramón', 'Graciela', 'Osvaldo', 'Mirta', 'Cacho', 'Norma', 'Hugo', 'Susana', 'Rubén', 'Estela', 'Beto', 'Liliana', 'Toto', 'Silvia', 'Pocho', 'Marta'],
 };

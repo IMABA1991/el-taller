@@ -230,3 +230,19 @@ Ilustración isométrica a 30 grados, estilo maqueta de juguete con colores plan
 ```
 Ilustración isométrica a 30 grados, estilo maqueta de juguete con colores planos y cálidos, luz desde arriba a la izquierda, sombras suaves de un tono, contornos suaves, vista desde la esquina inferior izquierda, fondo blanco liso, sin texto ni letras. Una planta industrial grande vacía vista como maqueta: piso gris claro en forma de rombo con líneas de seguridad amarillas y negras, dos paredes altas al fondo con ventanales grandes y un puente grúa amarillo cruzando arriba, dos chimeneas que se asoman afuera y un portón grande. Se tiene que ver más amplia e importante que la planta pequeña. El centro del piso libre.
 ```
+
+---
+
+## Gerente de filial (v0.41)
+
+Hechas en el cuaderno **Juego plano** de Gemini, en la misma conversación que las de Sudamérica.
+
+**Gerente de filial** → `gerente.png`
+```
+Genial. Otra con el mismo estilo que las anteriores. Ilustración vectorial plana estilo caricatura, colores vivos y planos, contornos suaves sin línea negra gruesa, sombras simples de un solo tono, humor latinoamericano satírico, un solo personaje centrado de la cintura para arriba, fondo blanco liso, sin texto ni letras. Un gerente de filial en el extranjero que se cree un ejecutivo internacional: traje un poco chico, corbata floja, anteojos de sol en la frente, almohadita de avión todavía colgada del cuello, un celular en cada mano hablando por los dos a la vez, tres relojes en la muñeca con horas distintas y un mate en el bolsillo del saco. Cara de canchero apurado y sonrisa exagerada de vendedor. Que dé risa.
+```
+
+**Gerenta de filial** → `gerente-mujer.png`
+```
+Perfecto. Ahora la versión mujer, con el mismo estilo y el mismo encuadre: una gerente de filial en el extranjero que se cree una ejecutiva internacional. Blazer un poco grande con hombreras, anteojos de sol en la cabeza, almohadita de avión colgada del cuello, un celular en cada mano hablando por los dos a la vez, tres relojes en la muñeca con horas distintas, una agenda llena de papelitos asomando del bolsillo y un termo con mate bajo el brazo. Cara de apurada canchera y sonrisa exagerada de vendedora. Fondo blanco liso, sin texto ni letras. Que dé risa.
+```

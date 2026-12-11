@@ -389,3 +389,9 @@ ol.ranking .valor { flex: none; font-variant-numeric: tabular-nums; }
 .final-espacio { text-align: center; font-size: 3rem; margin: 10px 0; }
 .mapa.mapa-sa .prov.seleccionada { stroke-width: 1.2; }
 .final-img img { height: 140px; width: auto; margin: 0 6px; vertical-align: bottom; }
+
+/* Entrar con email y contraseña (v0.41) */
+.form-email { display: grid; gap: 8px; margin-top: 10px; }
+.form-email label { display: grid; gap: 4px; font-size: 0.9rem; }
+.form-email input { min-height: 44px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 10px; font-size: 1rem; }
+button.chico.enlace { border: none; background: none; text-decoration: underline; padding: 4px 0; justify-self: start; }

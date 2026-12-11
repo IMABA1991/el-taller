@@ -9,11 +9,6 @@ Todos piden **fondo blanco liso**: se recorta mejor que el cuadriculado "transpa
 
 ---
 
-## F · Pendiente (opcional): gerente de filial
+## Nada pendiente
 
-Hoy las filiales usan la foto del encargado de local, así que no hace falta. Si querés que tengan su propia cara, pedila en el cuaderno **Juego plano** de Gemini.
-
-**Gerente de filial** → `gerente.png`
-```
-Ilustración vectorial plana estilo caricatura, colores vivos y planos, contornos suaves sin línea negra gruesa, sombras simples de un solo tono, humor latinoamericano, un solo personaje centrado de la cintura para arriba, fondo blanco liso, sin texto ni letras. Un gerente joven, sonriente y un poco apurado, con camisa arremangada, un pañuelo de colores al cuello y una valija de viaje chiquita en la mano, como si acabara de bajar del avión para abrir una sucursal en otro país.
-```
+Todas las imágenes están en el juego. Los prompts usados están en `docs/PROMPTS-ARCHIVO.md`.

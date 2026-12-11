@@ -68,6 +68,64 @@ export async function entrarConGoogle() {
   }
 }
 
+// ---------- Email y contraseña (v0.41) ----------
+// Sirve también desde los navegadores de adentro de las apps, donde Google no deja entrar.
+const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || '');
+function motivoEmail(err) {
+  const c = err?.code || '';
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials')
+    return 'El email o la contraseña no coinciden. Si te anotaste con Google, usá "Entrar con Google".';
+  if (c === 'auth/email-already-in-use') return 'Ese email ya tiene cuenta. Entrá con tu contraseña (o con Google, si te anotaste así).';
+  if (c === 'auth/weak-password') return 'La contraseña tiene que tener al menos 6 caracteres.';
+  if (c === 'auth/invalid-email') return 'Ese email no parece válido.';
+  if (c === 'auth/too-many-requests') return 'Demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.';
+  if (c === 'auth/network-request-failed') return 'No hay conexión. Probá de nuevo cuando tengas internet.';
+  if (c === 'auth/operation-not-allowed') return 'La entrada con email todavía no está habilitada. Probá más tarde o entrá con Google.';
+  return `No se pudo (${c || 'error desconocido'}).`;
+}
+function revisar(email, clave) {
+  if (!fb) return fallo || 'La nube todavía no cargó. Probá de nuevo en unos segundos.';
+  if (!emailValido(email)) return 'Escribí un email válido.';
+  if (clave !== undefined && (clave || '').length < 6) return 'La contraseña tiene que tener al menos 6 caracteres.';
+  return '';
+}
+
+export async function entrarConEmail(email, clave) {
+  const m = revisar(email, clave);
+  if (m) return { ok: false, motivo: m };
+  try {
+    await fb.authMod.signInWithEmailAndPassword(fb.auth, email.trim(), clave);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, motivo: motivoEmail(err) };
+  }
+}
+
+export async function crearCuentaEmail(email, clave) {
+  const m = revisar(email, clave);
+  if (m) return { ok: false, motivo: m };
+  try {
+    const r = await fb.authMod.createUserWithEmailAndPassword(fb.auth, email.trim(), clave);
+    try { await fb.authMod.sendEmailVerification(r.user); } catch { /* no es obligatorio */ }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, motivo: motivoEmail(err) };
+  }
+}
+
+export async function recuperarClave(email) {
+  const m = revisar(email);
+  if (m) return { ok: false, motivo: m };
+  try {
+    await fb.authMod.sendPasswordResetEmail(fb.auth, email.trim());
+  } catch (err) {
+    const c = err?.code || '';
+    // Si el email no tiene cuenta no lo decimos (para no revelar quién está anotado)
+    if (c !== 'auth/user-not-found') return { ok: false, motivo: motivoEmail(err) };
+  }
+  return { ok: true, motivo: `Si ${email.trim()} tiene cuenta, te llega un email para elegir otra contraseña. Mirá también en Spam.` };
+}
+
 export async function salir() {
   if (fb) await fb.authMod.signOut(fb.auth);
 }

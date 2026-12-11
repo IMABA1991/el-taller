@@ -1,6 +1,6 @@
 # El Taller — Documento de diseño del juego
 
-> Versión 0.40 · El juego completo, de la ciudad al espacio
+> Versión 0.41 · El juego completo, de la ciudad al espacio
 > Juego web por turnos, para jugar solo, contra bots o online.
 
 ---
@@ -29,7 +29,7 @@ Simulador de emprendedor de sublimación con humor argentino. Arrancás sin nada
   - **Merma mensual:** si hay stock guardado, una vez por mes se pierde un producto (gotera, se cayó de la mesa, lo regalaste en un cumpleaños que te olvidaste, el perro, tu vieja se lo regaló a la vecina...). Por eso conviene sacar el sobrante en la feria.
 - **Guardado (v0.32):** la partida se guarda siempre en el navegador. Si entrás con tu **cuenta de Google** (botón en la pantalla de inicio), además se sube a la nube (como mucho cada 15 segundos y al cerrar o esconder la página) y la seguís desde la PC o el celular. Al entrar se compara con lo que ya hay en la nube: si la copia más nueva es también la más avanzada, se sigue esa sin preguntar; si no, el juego muestra las dos (semana, meta, plata y fecha) y elegís con cuál seguir. Sin cuenta se juega igual. Desde navegadores de adentro de apps (Instagram, Facebook) Google no deja entrar: el juego avisa que hay que abrirlo en Chrome o Safari.
 - **Ranking (v0.33, ampliado en la v0.40):** botón **🏆 Ranking** en el inicio y en el menú ⋮. Cuatro rankings: **Más ganó** (ganancia de toda la partida), **Más facturó** (todo lo vendido), **Más rápido** (semanas desde el arranque hasta ganar la ciudad, la provincia, el país, Sudamérica, el mundo o el espacio; menos es mejor) y **Más lejos** (etapa alcanzada: ciudad, provincia, país, Sudamérica, mundo, misión espacial o juego ganado; con la reputación de esa etapa, el progreso del mundo o el % de la última prueba de los trajes). La plata va en **pesos de enero del año 1** (descontada la inflación con el índice de costos), para comparar partidas cortas y largas. Cuenta la **mejor marca** de cada jugador en cada ranking, aunque empiece otra partida. Para aparecer hay que entrar con Google y elegir un **apodo** (3 a 20 letras, con filtro de palabras feas; no se muestra el nombre ni el email); se puede cambiar o dejar de aparecer. Se ve el top 50 y tu puesto. Las marcas se suben junto con la partida. Plan gratis: los números los calcula el juego de cada jugador y las reglas de Firestore rechazan valores imposibles (ciudad en menos de 15 semanas, provincia en menos de 40, país en menos de 80, Sudamérica en menos de 150, mundo en menos de 220, espacio en menos de 225, más de $300 M por semana, etc.; copia en `docs/firestore.rules`); no es a prueba de alguien que sepa programar. Las partidas de antes de la v0.33 empiezan a contar desde que se actualizan, y las etapas que ya habían ganado no entran en "Más rápido".
-- **Inicio de sesión:** con cuenta de Google (hecho, v0.32). Email y contraseña, más adelante.
+- **Inicio de sesión:** con cuenta de Google (v0.32) o con **email y contraseña** (v0.41: crear cuenta, entrar y "me olvidé la contraseña"; al crearla llega un email de verificación, que no es obligatorio). Desde los navegadores de adentro de las apps, donde Google no deja entrar, se ofrece directamente el email.
 - **Diseño pensado primero para celular** (pantalla vertical, botones grandes); en la PC funciona igual.
 - **Servidor:** Firebase, plan gratuito Spark, proyecto `el-taller-38851` de la cuenta ventas@amoresublimacion.com.ar (Authentication con Google + Firestore en Santiago de Chile). El juego sigue publicado en GitHub Pages (dominio autorizado `imaba1991.github.io`); Firebase solo guarda las cuentas y las partidas, en `partidas/{uid}`. Las reglas de Firestore dejan que cada jugador lea y escriba solo su propia partida.
 
@@ -343,7 +343,7 @@ Se sube por **reputación**:
 - Tener **al menos 80 de reputación en las 8 regiones**, y
 - **mantener 100 en Sudamérica** (la casa matriz) al mismo tiempo.
 - Para que "mantener" tenga sentido, la reputación de la casa matriz **baja si la descuidás**: los locales y las filiales siguen pidiendo, y lo que no les llega les baja la reputación. Así el jugador tiene que equilibrar la atención entre la matriz y las sucursales.
-- **Balance (v0.40, `tests/final.js`):** el buen jugador gana el mundo en unas **150 semanas** (mediana; entre 2 y 3 años según la suerte en las aperturas).
+- **Balance (v0.41, `tests/final.js`):** el buen jugador gana el mundo en unas **160-170 semanas** (mediana; entre 2 y 4 años según la suerte en las aperturas).
 
 ### 4.6 Misión final secreta: el mejor del espacio
 
@@ -449,8 +449,16 @@ El precio **triplica el costo** (el costo es un tercio del precio).
   - **Tercerizar el resto:** los pedidos que no cubrís con tu stock y lo que pensás producir (en el orden de entrega). Así complementás lo que hacés vos.
   - **Elegir cuáles:** marcás los pedidos uno por uno y confirmás.
   - **No tercerizar nada:** deshace la tercerización.
-- **Puede fallar:** hay **una sola tercerizadora**, y **15% de los pedidos tercerizados salen mal** (vale también para los pedidos de empresas). Si falla, **perdés el pedido completo y el insumo** (no le pagás el trabajo a la tercerizadora) y la reputación baja **0,02 puntos por pedido fallido**. Con esto, tercerizar queda más o menos parejo en plata: sirve sobre todo para no perder reputación.
-- *Más adelante:* varias tercerizadoras con distinta calidad y precio.
+- **Puede fallar:** si falla, **perdés el pedido completo y el insumo** (no le pagás el trabajo a la tercerizadora) y baja la reputación. Vale también para los pedidos de empresas y los de los locales.
+- **Tres tercerizadoras (v0.41):** se elige una (en la PC, el sábado, debajo de los pedidos) y vale para todo lo que tercerices. Cada pedido sortea lo que cobra la de siempre (90-95% del precio) y las otras se corren de ahí:
+
+| Tercerizadora | Le pagás | Te queda | Salen mal | Si falla |
+|---|---|---|---|---|
+| 🛵 **Estampados Don Chicho** | 85-90% | 10-15% | 20 de cada 100 | −0,04 de reputación |
+| 🏭 **Sublimados El Rulo** (la de siempre) | 90-95% | 5-10% | 15 de cada 100 | −0,02 |
+| 🎩 **Ricotta Premium** | 96-98,5% | 1,5-4% | 5 de cada 100 | −0,01 |
+
+  - Haciendo la cuenta con el insumo perdido (un tercio del precio), Don Chicho deja más plata pero cuesta más reputación; El Rulo queda casi parejo; Ricotta no deja plata, pero casi no falla: sirve para cuidar la reputación.
 
 ### 5.3 Mercados nuevos
 
@@ -526,6 +534,9 @@ El precio **triplica el costo** (el costo es un tercio del precio).
 | **Conocido en el pueblo:** la reputación del local crece un 30% más rápido | **Peleador:** el local pierde 1 de reputación por mes |
 | **Puntual con las empresas:** las empresas de la zona te piden más seguido | **Fanático del fútbol:** cierra los días de partido (−8% de ventas) |
 | **Amigo de los proveedores:** lo que vende ese local te cuesta un 10% menos de insumo | **Le cuenta todo a la competencia:** las marcas atacan ese local 3 veces más seguido |
+| **Obsesivo con las cajas** (v0.41): los envíos a ese local tienen la mitad de problemas en el camino | **Chanta** (v0.41): promete cosas que no existen; vende un 5% más, pero el local gana reputación un 15% más lento |
+| **Tiktoker del barrio** (v0.41): vende un 5% más y la reputación crece un 10% más rápido | **Pierde las cajas** (v0.41): los envíos a ese local tienen un 50% más de problemas |
+| **Diplomático** (v0.41): los ataques de las marcas a ese local hacen la mitad de daño | **Dramático** (v0.41): contesta cada crítica con un video llorando; los ataques le hacen el doble de daño |
 
   - Los rasgos se conocen después de la primera semana (con Recursos Humanos, al contratarlo). Cambiar de encargado cuesta medio sueldo más lo trabajado.
 - **Pedidos a 2 semanas:** cada local junta pedidos en la semana; el sábado los producís y los mandás (**semana 1**), y llegan y se cobran a la semana siguiente (**semana 2**).
@@ -990,12 +1001,12 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 - [x] Rebalanceo de la provincia (v0.19): Traicio arranca con 8; ~73% de victorias de primera en ~46-47 semanas.
 - [x] Economía con inflación (v0.27): 30-40% anual estacional, precios/sueldos/alquileres con 3 meses de atraso, sueldos por etapa, alquileres y máquinas más caros, Traicio arranca con 6 y crece 5-8% más lento; 75% de victorias de primera.
 - [x] Pedidos agrupados por cliente: 10 a 20 clientes por semana (v0.28).
-- [ ] Varias tercerizadoras con distinta calidad y precio.
+- [x] Varias tercerizadoras con distinta calidad y precio (5.2, v0.41).
 - [x] Darle uso al 30% del diseñador deportivo: clubes de barrio con diseño propio (5.3).
-- [ ] Encargados: más adelante, más variedad de rasgos según cómo se juegue.
+- [x] Encargados: más variedad de rasgos (5.5, v0.41: ocho pros y ocho contras; también valen para los gerentes de las filiales).
 - [x] Revisar el balance de la plata en el país: la caja se usa en Sudamérica (filiales), el mundo (aperturas y equipamiento) y la sublimadora interplanetaria.
-- [x] Ilustraciones de Sudamérica, el mundo y el espacio: El Continental, contenedor (mapa), traje espacial, alienígena, sublimadora interplanetaria y planta industrial grande (isométricas). Queda opcional la cara del gerente de filial.
-- [ ] Inicio de sesión con email y contraseña.
+- [x] Ilustraciones de Sudamérica, el mundo y el espacio: El Continental, contenedor (mapa), traje espacial, alienígena, sublimadora interplanetaria y planta industrial grande (isométricas). La cara del gerente de filial se sumó en la v0.41.
+- [x] Inicio de sesión con email y contraseña (v0.41).
 - [ ] Modo online: cantidad de jugadores, duración de la partida.
 
 ---
@@ -1009,6 +1020,6 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 5. Agregar modo online.
 6. Arte y gráficos.
 
-**Estado del juego publicado (v0.40): el juego completo.** Se juega de la ciudad al espacio: Sudamérica (filiales, Niko y Ardidos, exclusividades, dólar, aduana, licitaciones de primera, planta grande), el mundo (8 sucursales en 3 niveles con el socio, equipamiento, producto regional, eventos) y la misión espacial (sublimadora interplanetaria, 1.500 trajes, pruebas, dos finales). La simulación completa (`tests/final.js`) llega al final en unas 470 semanas (unos 9 años de juego). Pendiente: modo online e inicio de sesión con email.
+**Estado del juego publicado (v0.40): el juego completo.** Se juega de la ciudad al espacio: Sudamérica (filiales, Niko y Ardidos, exclusividades, dólar, aduana, licitaciones de primera, planta grande), el mundo (8 sucursales en 3 niveles con el socio, equipamiento, producto regional, eventos) y la misión espacial (sublimadora interplanetaria, 1.500 trajes, pruebas, dos finales). La simulación completa (`tests/final.js`) llega al final en unas 470 semanas (unos 9 años de juego). Pendiente: modo online. **v0.41:** inicio de sesión con email, tres tercerizadoras, seis rasgos nuevos de encargados y la cara del gerente de filial.
 
 **Estado del juego publicado (v0.20):** se juegan la ciudad, la provincia y **el país**. Al arrancar elegís provincia y municipio. En el país: locales por provincia con encargados (aprendiz, junior, senior y diez rasgos), alquileres según la población, pedidos a 2 semanas con traslado (avión, flete o un amigo con auto, y pérdidas en el camino), reputación por local y promedio nacional, Lelo gerente comercial, publicidad de marca, Topa (99 a los 2 años y 4 meses, 100 a los 2 años y medio), cuatro marcas que atacan locales con sus defensas, InfoArg, eventos de marca con impulso, ofertas esporádicas, clubes de barrio y empresas con tope de 3 por semana, licitaciones de segunda con requisitos rotativos y especiales, Niko y Ardidos, estaciones de costura y bordado, costureros, bordadores, Recursos Humanos, galpón y planta industrial pequeña, la S.A. y perder el país (vuelve Traicio). **Simulación (v0.20, 40 partidas por modo):** aprovechando los eventos de marca, el país se gana en ~85 semanas (80-90); sin aprovecharlos, Topa gana siempre (a las 130 semanas el jugador va por 85 de reputación). Lo siguiente es Sudamérica.

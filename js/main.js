@@ -13,7 +13,7 @@ import {
   MAZO, LOCALES, VOLANTES, SERVICIOS, CYBER, TRAICIO,
   enProvincia, leloCompite, rumorTraicio, ofertarLicitacion, calidadLicitacion, cambiarDefensa, contratarSeguridad, despedirSeguridad,
   subirSueldoSeguridad, mediaSeguridad, responderPedidoEmpresa, tercerizarPedidoEmpresa, unidadesEmpresa, porCobrar,
-  abuelaPide, responderAbuela, tercerizarVarios, tercerizarTodo, tercerizarResto, LELO_EMPLEADO,
+  abuelaPide, responderAbuela, tercerizarVarios, tercerizarTodo, tercerizarResto, tercerizadora, factorTercerizar, elegirTercerizadora, TERCERIZADORAS, LELO_EMPLEADO,
   ponerNombreTaller, nombreDelTaller, localesDisponibles, PROVINCIA, LELO_GERENTE, DEFENSAS, SEGURIDAD, EMPRESAS, LICITACION, TERCERIZAR,
   enPais, despuesDeLaCiudad, PROVINCIAS_AR, ENCARGADO, TRANSPORTE, TOPA, MARCAS, DEFENSAS_PAIS, LELO_COMERCIAL, LICITACION_SEGUNDA, PAIS, GRANDES,
   TRAICIO_TEXTOS, elegirOrigen, nombreCiudad, pistaProvincia, abrirLocal, cambiarEncargado, asignarLelo, cambiarDefensaPais, costoDefensaPais,
@@ -30,7 +30,7 @@ import {
 } from './mundo.js';
 import { guardar, cargar, borrar } from './storage.js';
 import {
-  iniciarNube, alCambiar, estadoNube, entrarConGoogle, salir, bajarPartida, subirPartida,
+  iniciarNube, alCambiar, estadoNube, entrarConGoogle, entrarConEmail, crearCuentaEmail, recuperarClave, navegadorDeApp, salir, bajarPartida, subirPartida,
   leerMiRanking, guardarMiRanking, borrarMiRanking, topRanking, puestoEnRanking,
 } from './nube.js';
 import { imagen } from './arte.js';
@@ -117,7 +117,7 @@ function guardarPartida() {
   programarSubida();
 }
 
-// ---------- Nube: cuenta de Google ----------
+// ---------- Nube: cuenta (Google o email) ----------
 // La partida se guarda siempre en el navegador; con cuenta, además se sube a la nube (como mucho cada 15 segundos,
 // y enseguida al cerrar o esconder la página). Antes de subir nada se compara con lo que ya hay en la nube.
 let pantallaActual = 'inicio';
@@ -220,12 +220,22 @@ alCambiar(() => {
   if (pantallaActual === 'inicio' && !conflicto) pantallaInicio();
 });
 
+let formEmail = false; // se ve el formulario de email y contraseña
+let emailEscrito = '';
 function bloqueCuenta() {
   const { listo, usuario, fallo } = estadoNube();
   if (!listo) return '<p class="suave">☁️ Conectando con la nube…</p>';
-  if (usuario) return `<div class="tarjeta cuenta"><p style="margin:0">☁️ Tu partida se guarda en tu cuenta de Google${usuario.email ? ` (<strong>${usuario.email}</strong>)` : ''}: podés seguirla desde otro celular o la PC.</p><div class="alterna" style="margin-top:8px"><button type="button" class="chico" id="salirCuenta">Salir de la cuenta</button></div></div>`;
-  return `<div class="tarjeta cuenta"><p style="margin:0">Entrá con tu cuenta de Google para guardar la partida en la nube y seguirla desde otro dispositivo. Sin cuenta también se puede jugar: se guarda solo en este navegador.</p>
-    <button type="button" class="boton secundario" id="entrarGoogle" style="margin-top:10px">Entrar con Google</button>${fallo ? `<p class="suave">${fallo}</p>` : ''}</div>`;
+  if (usuario) return `<div class="tarjeta cuenta"><p style="margin:0">☁️ Tu partida se guarda en tu cuenta${usuario.email ? ` (<strong>${escaparTexto(usuario.email)}</strong>)` : ''}: podés seguirla desde otro celular o la PC.</p><div class="alterna" style="margin-top:8px"><button type="button" class="chico" id="salirCuenta">Salir de la cuenta</button></div></div>`;
+  const deApp = navegadorDeApp();
+  const form = formEmail || deApp ? `<form class="form-email" id="formEmail" autocomplete="on">
+      <label>Email <input type="email" id="emailCuenta" autocomplete="username" inputmode="email" value="${escaparTexto(emailEscrito)}" required></label>
+      <label>Contraseña <input type="password" id="claveCuenta" autocomplete="current-password" minlength="6" placeholder="6 caracteres o más"></label>
+      <div class="alterna"><button type="submit" class="boton" id="entrarEmail">Entrar</button><button type="button" class="boton secundario" id="crearEmail">Crear cuenta</button></div>
+      <button type="button" class="chico enlace" id="olvideClave">Me olvidé la contraseña</button>
+    </form>` : '<button type="button" class="chico enlace" id="mostrarEmail" style="margin-top:8px">Entrar con email y contraseña</button>';
+  return `<div class="tarjeta cuenta"><p style="margin:0">Entrá con una cuenta para guardar la partida en la nube y seguirla desde otro dispositivo. Sin cuenta también se puede jugar: se guarda solo en este navegador.</p>
+    ${deApp ? '<p class="suave">Desde el navegador de esta app Google no deja entrar: usá email y contraseña, o abrí el juego en Chrome o Safari.</p>' : '<button type="button" class="boton secundario" id="entrarGoogle" style="margin-top:10px">Entrar con Google</button>'}
+    ${form}${fallo ? `<p class="suave">${fallo}</p>` : ''}</div>`;
 }
 function conectarCuenta() {
   const entrar = document.getElementById('entrarGoogle');
@@ -235,6 +245,25 @@ function conectarCuenta() {
     const r = await entrarConGoogle();
     if (!r.ok) { avisoNube = r.motivo; pantallaInicio(); }
   };
+  const mostrar = document.getElementById('mostrarEmail');
+  if (mostrar) mostrar.onclick = () => { formEmail = true; pantallaInicio(); setTimeout(() => document.getElementById('emailCuenta')?.focus(), 0); };
+  const form = document.getElementById('formEmail');
+  if (form) {
+    const datos = () => {
+      emailEscrito = document.getElementById('emailCuenta').value.trim();
+      return [emailEscrito, document.getElementById('claveCuenta').value];
+    };
+    const usar = async (boton, texto, accion) => {
+      const [e, c] = datos();
+      form.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      boton.textContent = texto;
+      const r = await accion(e, c);
+      if (!r.ok || r.motivo) { avisoNube = r.motivo; pantallaInicio(); }
+    };
+    form.onsubmit = (ev) => { ev.preventDefault(); usar(document.getElementById('entrarEmail'), 'Entrando…', entrarConEmail); };
+    document.getElementById('crearEmail').onclick = (ev) => usar(ev.currentTarget, 'Creando…', crearCuentaEmail);
+    document.getElementById('olvideClave').onclick = (ev) => usar(ev.currentTarget, 'Enviando…', (e) => recuperarClave(e));
+  }
   const salirB = document.getElementById('salirCuenta');
   if (salirB) salirB.onclick = async () => {
     if (subidaPendiente) subirAhora();
@@ -327,7 +356,7 @@ async function pantallaRanking(volver, mensaje = '') {
       : `<ol class="ranking">${lista.map((d, i) => `<li class="${usuario && d.uid === usuario.uid ? 'yo' : ''}"><span class="puesto">${i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}.`}</span><span class="apodo">${escaparTexto(d.apodo)}</span><span class="valor">${valorRanking(clave, d)}</span></li>`).join('')}</ol>`;
     let cuenta;
     if (!listo) cuenta = '<p class="suave">Conectando…</p>';
-    else if (!usuario) cuenta = '<p class="suave">Para aparecer en el ranking entrá con tu cuenta de Google desde la pantalla de inicio.</p>';
+    else if (!usuario) cuenta = '<p class="suave">Para aparecer en el ranking entrá con tu cuenta (Google o email) desde la pantalla de inicio.</p>';
     else if (!miRanking) cuenta = `<p>Para aparecer, elegí un apodo (no se muestra tu nombre ni tu email):</p>
       <input type="text" id="apodo" maxlength="20" placeholder="Ej: Taller del Oeste" style="width:100%">
       <button type="button" class="boton" id="aparecer" style="margin-top:8px">Aparecer en el ranking</button>`;
@@ -1008,7 +1037,7 @@ function htmlLocal(e, l, { leloAca, puedeMoverLelo }) {
   return `<div class="local">
       <div class="cabeza-local"><strong>${nombreProv(l.prov)}${l.origen ? ' <span class="chip">tu ciudad</span>' : ''}${leloAca(l.prov) ? ' <span class="chip">Lelo</span>' : ''}${excl ? ' <span class="chip alerta">exclusividad rival</span>' : ''}</strong><span>${Math.floor(l.rep)}/100</span></div>
       <div class="barra"><span style="width:${pct(l.rep)}"></span></div>
-      <div class="detalle con-avatar">${imagen('encargado', 'avatar mini', enc.genero)}<span>${titulo}: ${enc.nombre} (${v.nombre.toLowerCase()}, ${plata(enc.sueldo)} por mes) · alquiler ${plata(alquilerLocal(e, l))}</span></div>
+      <div class="detalle con-avatar">${imagen(l.ext ? 'gerente' : 'encargado', 'avatar mini', enc.genero)}<span>${titulo}: ${enc.nombre} (${v.nombre.toLowerCase()}, ${plata(enc.sueldo)} por mes) · alquiler ${plata(alquilerLocal(e, l))}</span></div>
       ${excl ? `<div class="detalle">Hasta ${excl === e.semana ? 'esta semana' : `dentro de ${excl - e.semana + 1} semanas`} vende un ${Math.round(SUDAMERICA.exclusiva.baja * 100)}% menos.</div>` : ''}
       ${htmlRasgosEncargado(enc)}
       <div class="alterna">
@@ -1714,6 +1743,16 @@ function pantallaAnimacion(sem) {
   document.getElementById('saltar').onclick = terminar;
 }
 
+// Elegir con quién tercerizás (v0.41): vale para todo lo que tercerices
+function bloqueTercerizadoras(e) {
+  const actual = tercerizadora(e);
+  const botones = Object.entries(TERCERIZADORAS).map(([id, t]) => `<button type="button" class="chico ${t === actual ? 'activo' : ''}" data-tercerizadora="${id}">${t.emoji} ${t.nombre}</button>`).join('');
+  const ganancia = (t) => { const f = (TERCERIZAR.min + TERCERIZAR.max) / 2 + t.ajuste; return `${Math.round((1 - Math.min(0.985, f + 0.025)) * 100)}-${Math.round((1 - Math.min(0.985, f - 0.025)) * 100)}%`; };
+  return `<div class="terc-elegir" style="margin-top:10px"><p class="suave" style="margin:0 0 6px">Tercerizar: otro taller lo hace por vos, sin horas ni stock. "El resto" son los pedidos que no cubrís con tu stock y lo que vas a producir. Elegí con quién:</p>
+    <div class="alterna">${botones}</div>
+    <p class="suave" style="margin-top:6px"><strong>${actual.nombre}:</strong> ${actual.frase} Te queda un ${ganancia(actual)} de ganancia. Si le erra, perdés el pedido y el insumo.</p></div>`;
+}
+
 // ---------- Paso 2: pedidos y producción ----------
 function pantallaPedidos() {
   const e = partida;
@@ -1723,7 +1762,7 @@ function pantallaPedidos() {
   const productos = Object.keys(PRODUCTOS).filter((id) => e.maquinas[PRODUCTOS[id].maquina] && (!PRODUCTOS[id].soloPedido || (id === 'combo' && e.licitacion?.contrato) || (id === 'traje' && enMision(e)) || e.stock[id] || empresaU[id]));
   const v = validarPlan(e, plan);
   const precio = (p) => precioPedido(p, sem);
-  const costoTerc = (p) => Math.round(PRODUCTOS[p.producto].precio * p.cantidad * (p.factorTerc || TERCERIZAR.max));
+  const costoTerc = (p) => Math.round(PRODUCTOS[p.producto].precio * p.cantidad * factorTercerizar(e, p));
   const empresa = unidadesEmpresa(e);
   const combos = e.licitacion?.contrato ? Math.max(0, e.licitacion.contrato.combos) : 0;
   const servicios = (p) => `${p.envio ? ` · 🚚 envío (+${Math.round(SERVICIOS.envio.recargo * 100)}%, ${SERVICIOS.envio.horas} h)` : ''}${p.diseno ? ` · 🎨 diseño propio (+${Math.round(SERVICIOS.diseno.recargo * 100)}%, lleva más tiempo)` : ''}`;
@@ -1783,7 +1822,7 @@ function pantallaPedidos() {
       ${e.mejorDeLaCiudad && sem.pedidos.some((p) => !p.rechazado) ? (seleccionTerc
         ? `<div class="alterna" style="margin-top:8px"><button class="chico activo" id="tercConfirmar">Tercerizar marcados (${seleccionTerc.size})</button><button class="chico" id="tercCancelar">Cancelar</button></div>`
         : `<div class="alterna" style="margin-top:8px"><button class="chico" id="tercTodo">Tercerizar todo</button><button class="chico" id="tercResto">Tercerizar el resto</button><button class="chico" id="tercElegir">Elegir cuáles</button>${sem.pedidos.some((p) => p.tercerizado) ? '<button class="chico" id="tercNada">No tercerizar nada</button>' : ''}</div>`) : ''}
-      ${e.mejorDeLaCiudad ? '<p class="suave" style="margin-top:8px">Tercerizar: otro taller lo hace por vos. No te lleva horas ni stock, pero te queda solo un 5-10% de ganancia. "El resto" son los pedidos que no cubrís con tu stock y lo que vas a producir. Ojo: a veces la tercerizadora entrega mal y perdés el pedido y el insumo.</p>' : ''}
+      ${e.mejorDeLaCiudad ? bloqueTercerizadoras(e) : ''}
       <p class="suave" style="margin-top:8px">Si no entregás un pedido aceptado perdés reputación. Si sabés que no llegás, rechazalo: perdés mucho menos.${sem.pedidos.some((p) => p.envio || p.diseno) ? ` 🚚 = envío a domicilio (+${Math.round(SERVICIOS.envio.recargo * 100)}%, ${SERVICIOS.envio.horas} h c/u) · 🎨 = trae su diseño (+${Math.round(SERVICIOS.diseno.recargo * 100)}%, lleva más tiempo).` : ''}${sem.pedidos.some((p) => p.envio || p.diseno) ? ' Los envíos los hace un operario con horas libres (si no, vos) y suman reputación; el diseño propio lo hace tu diseñador de esa máquina (si no tenés, o no le alcanzan las horas, vos).' : ''}</p>
     </div>` },
     { zona: 'cajas', html: grillaStock(e), soloEscena: true },
@@ -1838,6 +1877,7 @@ function pantallaPedidos() {
   bt('tercNada', () => terc(tercerizarVarios(partida, [])));
   bt('tercElegir', () => { seleccionTerc = new Set(sem.pedidos.filter((p) => p.tercerizado).map((p) => p.id)); refrescar(); });
   bt('tercCancelar', () => { seleccionTerc = null; refrescar(); });
+  app.querySelectorAll('[data-tercerizadora]').forEach((b) => { b.onclick = () => { elegirTercerizadora(partida, b.dataset.tercerizadora); guardarPartida(); refrescar(); }; });
   bt('tercConfirmar', () => terc(tercerizarVarios(partida, [...seleccionTerc])));
   app.querySelectorAll('[data-marcar]').forEach((i) => {
     i.onchange = () => { if (i.checked) seleccionTerc.add(i.dataset.marcar); else seleccionTerc.delete(i.dataset.marcar); refrescar(); };
@@ -1953,7 +1993,7 @@ function bloqueEmpresas(e) {
         const cliente = e.empresas.clientes[p.cliente];
         let acciones;
         if (p.estado === 'oferta') acciones = `<button class="chico" data-empresa="aceptar" data-id="${p.id}">Aceptar</button><button class="chico" data-empresa="rechazar" data-id="${p.id}">Rechazar</button>`;
-        else if (e.mejorDeLaCiudad) acciones = `<button class="chico ${p.tercerizar ? 'activo' : ''}" data-empresa="${p.tercerizar ? 'producir' : 'tercerizar'}" data-id="${p.id}">${p.tercerizar ? 'Tercerizado ✔ (deshacer)' : `Tercerizar (${plata(Math.round(p.precio * p.factorTerc))})`}</button>`;
+        else if (e.mejorDeLaCiudad) acciones = `<button class="chico ${p.tercerizar ? 'activo' : ''}" data-empresa="${p.tercerizar ? 'producir' : 'tercerizar'}" data-id="${p.id}">${p.tercerizar ? 'Tercerizado ✔ (deshacer)' : `Tercerizar (${plata(Math.round(p.precio * factorTercerizar(e, p)))})`}</button>`;
         else acciones = '';
         return `<div class="pedido">
           <div class="info">

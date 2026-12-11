@@ -5,7 +5,7 @@ import {
   MAZO_FERIA, PROB_CARTA_FERIA, MERMA, CANSANCIO, PUESTOS, RASGOS, NOMBRES_EMPLEADOS, EQUIPO, CAPACITACION,
   LELO_EMPLEADO, CHUCHU, NOMBRES_FEMENINOS, CYBER, CONFIANZA, ORDEN_MAQUINAS, MAQUINAS_FUTURAS, LOCALES, VOLANTES,
   SERVICIOS, LELO_VIAJE, TRAICIO, SIN_TEXTIL_ERRORES, PROVINCIA, LELO_GERENTE, DEFENSAS, SEGURIDAD, EMPRESAS,
-  TERCERIZAR, LICITACION, VOZ_DE_ADENTRO, ABUELA,
+  TERCERIZAR, TERCERIZADORAS, TERCERIZADORA_INICIAL, LICITACION, VOZ_DE_ADENTRO, ABUELA,
   RRHH, PROVINCIAS_AR, PAIS, ENCARGADO, TRANSPORTE, LELO_COMERCIAL, TOPA, MARCAS, ATAQUES_PAIS, DEFENSAS_PAIS, PRODUCTOS_SIMPLES,
   REGIONES, diaRegion, GRANDES, INFOARG, EVENTOS_MARCA, EMPRESAS_PAIS, CLUBES_BARRIO, LICITACION_SEGUNDA, TRAICIO_TEXTOS, INFLACION, SUELDOS_ETAPA,
   PAISES_SA, SUDAMERICA, TRANSPORTE_INT, NOMBRES_GERENTES, LICITACION_PRIMERA, LELO_SUD, RIVALES_SA, REGIONES_MUNDO, MUNDO, ESPACIO,
@@ -2031,14 +2031,14 @@ export function cerrarSemana(e, plan) {
       if (p.rechazado) { if (l) moverRepLocal(e, l, gu * PAIS.rechazado * p.cantidad); continue; }
       if (p.tercerizado || e.stock[p.producto] >= p.cantidad) {
         if (p.tercerizado) {
-          if (siguienteAzar(e) < TERCERIZAR.falla) {
+          if (siguienteAzar(e) < tercerizadora(e).falla) {
             const insumo = PRODUCTOS[p.producto].costo * p.cantidad;
             e.plata -= insumo; r.gastos += insumo;
             if (l) moverRepLocal(e, l, gu * PAIS.noEntregado * p.cantidad);
-            evento(`🏭 La tercerizadora le erró a la calidad de ${nombre} para ${p.cliente}: perdiste el pedido y el insumo (−${plata$(insumo)}).`, 'desastre');
+            evento(`🏭 ${tercerizadora(e).nombre} le erró a la calidad de ${nombre} para ${p.cliente}: perdiste el pedido y el insumo (−${plata$(insumo)}).`, 'desastre');
             continue;
           }
-          const costo = Math.round(PRODUCTOS[p.producto].precio * p.cantidad * (p.factorTerc || TERCERIZAR.max));
+          const costo = Math.round(PRODUCTOS[p.producto].precio * p.cantidad * factorTercerizar(e, p));
           e.plata -= costo; r.gastos += costo;
         } else e.stock[p.producto] -= p.cantidad;
         enviarALocal(e, r, p, precioPedido(p, sem), transporte);
@@ -2059,14 +2059,14 @@ export function cerrarSemana(e, plan) {
     if (p.tercerizado || e.stock[p.producto] >= p.cantidad) {
       if (p.tercerizado) {
         // Si la tercerizadora le erra, perdés el pedido y el insumo que pusiste (no le pagás el trabajo).
-        if (siguienteAzar(e) < TERCERIZAR.falla) {
+        if (siguienteAzar(e) < tercerizadora(e).falla) {
           const insumo = PRODUCTOS[p.producto].costo * p.cantidad;
           e.plata -= insumo; r.gastos += insumo;
-          deltaRep += TERCERIZAR.repFalla;
-          anotarCliente('fallados', p, TERCERIZAR.repFalla, insumo);
+          deltaRep += tercerizadora(e).repFalla;
+          anotarCliente('fallados', p, tercerizadora(e).repFalla, insumo);
           continue;
         }
-        const costo = Math.round(PRODUCTOS[p.producto].precio * p.cantidad * (p.factorTerc || TERCERIZAR.max));
+        const costo = Math.round(PRODUCTOS[p.producto].precio * p.cantidad * factorTercerizar(e, p));
         e.plata -= costo; r.gastos += costo;
       } else e.stock[p.producto] -= p.cantidad;
       const ingreso = precioPedido(p, sem);
@@ -2083,7 +2083,7 @@ export function cerrarSemana(e, plan) {
   }
   // Los avisos van por cliente: "No entregaste el pedido de Tobías: 1 taza y 2 remeras (−1,5 de reputación)"
   for (const g of Object.values(porCliente.rechazados)) evento(`Rechazaste el pedido ${deCliente(g.cliente)}: ${describirLineas(g.lineas)} (${formatoRep(g.rep)} de reputación).`, 'info');
-  for (const g of Object.values(porCliente.fallados)) evento(`🏭 La tercerizadora le erró a la calidad del pedido ${deCliente(g.cliente)} (${describirLineas(g.lineas)}): perdiste ${g.lineas.length < g.total ? 'esa parte del pedido' : 'el pedido'} y el insumo (−${plata$(g.insumo)}, −${String(Math.abs(g.rep)).replace('.', ',')} de reputación).`, 'desastre');
+  for (const g of Object.values(porCliente.fallados)) evento(`🏭 ${tercerizadora(e).nombre} le erró a la calidad del pedido ${deCliente(g.cliente)} (${describirLineas(g.lineas)}): perdiste ${g.lineas.length < g.total ? 'esa parte del pedido' : 'el pedido'} y el insumo (−${plata$(g.insumo)}, −${String(Math.abs(g.rep)).replace('.', ',')} de reputación).`, 'desastre');
   for (const g of Object.values(porCliente.noEntregados)) evento(`No entregaste ${g.lineas.length < g.total ? 'parte del' : 'el'} pedido ${deCliente(g.cliente)}: ${describirLineas(g.lineas)} (${formatoRep(g.rep)} de reputación).`, 'mala');
   const vendedoresSem = presentes(e, 'vendedor');
   for (const v of vendedoresSem) {
@@ -2713,14 +2713,14 @@ function cerrarEmpresas(e, r, evento, sumarRep) {
     const hayStock = Object.entries(p.items).every(([id, n]) => e.stock[id] >= n);
     if (p.tercerizar || hayStock) {
       if (p.tercerizar) {
-        if (siguienteAzar(e) < TERCERIZAR.falla) {
+        if (siguienteAzar(e) < tercerizadora(e).falla) {
           const insumo = Object.entries(p.items).reduce((t, [id, n]) => t + PRODUCTOS[id].costo * n, 0);
           e.plata -= insumo; r.gastos += insumo;
-          sumarReputacion(e, TERCERIZAR.repFalla);
-          evento(`🏭 La tercerizadora le erró a la calidad del pedido de ${p.cliente}: perdiste el pedido y el insumo (−${plata$(insumo)}, −0,02 de reputación).`, 'desastre');
+          sumarReputacion(e, tercerizadora(e).repFalla);
+          evento(`🏭 ${tercerizadora(e).nombre} le erró a la calidad del pedido de ${p.cliente}: perdiste el pedido y el insumo (−${plata$(insumo)}, ${formatoRep(tercerizadora(e).repFalla)} de reputación).`, 'desastre');
           continue;
         }
-        const costo = Math.round(p.precio * p.factorTerc);
+        const costo = Math.round(p.precio * factorTercerizar(e, p));
         e.plata -= costo; r.gastos += costo;
       } else {
         for (const [id, n] of Object.entries(p.items)) e.stock[id] -= n;
@@ -2911,6 +2911,16 @@ function entregarLicitacion(e, r, evento, sumarRep) {
 }
 
 // ---------- Tercerizar un pedido de redes (desde que sos el mejor de la ciudad) ----------
+// ---------- Tercerizadoras (v0.41) ----------
+export const tercerizadora = (e) => TERCERIZADORAS[e.tercerizadora] || TERCERIZADORAS[TERCERIZADORA_INICIAL];
+// Lo que le pagás a la tercerizadora, como parte del precio (factorTerc se sortea por pedido entre 0,90 y 0,95)
+export const factorTercerizar = (e, p) => redondear(Math.min(0.985, (p?.factorTerc || TERCERIZAR.max) + tercerizadora(e).ajuste), 3);
+export function elegirTercerizadora(e, id) {
+  if (!TERCERIZADORAS[id]) return { ok: false, motivo: 'Esa tercerizadora no existe.' };
+  e.tercerizadora = id;
+  return { ok: true, mensaje: `Desde ahora tercerizás con ${TERCERIZADORAS[id].nombre}.` };
+}
+
 export function tercerizarPedido(e, idPedido, si = true) {
   const p = e.semanaEnCurso?.pedidos.find((x) => x.id === idPedido);
   if (!p) return { ok: false, motivo: 'Ese pedido no está.' };
@@ -3045,6 +3055,7 @@ export function factorVentaLocal(e, l) {
     if (r === 'vendedorNato') f *= 1.1;
     if (r === 'siestas') f *= 0.9;
     if (r === 'futbol') f *= 0.92;
+    if (r === 'tiktoker' || r === 'chanta') f *= 1.05;
   }
   if (e.leloComercial && e.pais?.lelo?.local === l.prov && e.equipo.empleados.some((x) => x.esLelo)) f *= 1 + LELO_COMERCIAL.clientes;
   if (e.pais?.publicidadNacional && e.semana <= e.pais.publicidadNacional) f *= 1.2;
@@ -3362,7 +3373,8 @@ export function repPorUnidadLocal(e, l) {
   const red = 1 + PAIS.redPorLocal * (e.pais.locales.length - 1);
   const impulso = e.pais.impulso && e.semana <= e.pais.impulso.hasta ? e.pais.impulso.factor : 1;
   const lelo = e.leloComercial && e.pais.lelo?.local === l.prov && e.equipo.empleados.some((x) => x.esLelo) ? LELO_COMERCIAL.rep : 1;
-  const conocido = l.encargado?.rasgos.includes('conocido') ? 1.3 : 1;
+  const ras = l.encargado?.rasgos || [];
+  const conocido = (ras.includes('conocido') ? 1.3 : 1) * (ras.includes('tiktoker') ? 1.1 : 1) * (ras.includes('chanta') ? 0.85 : 1);
   const filial = l.ext ? SUDAMERICA.crecimientoFilial : 1;
   return (PAIS.repSemanal * filial * red * (e.pais.marcaFactor || 1) * impulso * lelo * conocido) / esperadas;
 }
@@ -3401,7 +3413,10 @@ function resolverEnvio(e, env) {
   const TT = env.ext ? TRANSPORTE_INT : TRANSPORTE;
   if (env.transporte) {
     const t = TT[env.transporte] || TT[Object.keys(TT)[1]];
-    if (siguienteAzar(e) < t.falla) {
+    // El encargado también cuenta: el obsesivo con las cajas cuida el envío; el que pierde las cajas, no
+    const ras = e.pais?.locales.find((x) => x.prov === env.local)?.encargado?.rasgos || [];
+    const falla = t.falla * (ras.includes('ordenado') ? 0.5 : 1) * (ras.includes('pierdeCajas') ? 1.5 : 1);
+    if (siguienteAzar(e) < falla) {
       const total = siguienteAzar(e) < t.total;
       parte = total ? 0 : 1 - entre(e, TRANSPORTE.parcial.min, TRANSPORTE.parcial.max);
     }
@@ -3542,11 +3557,12 @@ function ejecutarAtaque(e, evento) {
   let l = objetivos[0];
   for (let i = 0; i < objetivos.length; i++) { tirada -= pesos[i]; if (tirada <= 0) { l = objetivos[i]; break; } }
   const defensa = e.pais.defensas[a.marca];
-  const parte = ATAQUES_PAIS.dano * (defensa ? ATAQUES_PAIS.conDefensa : 1);
+  const ras = l.encargado?.rasgos || [];
+  const parte = ATAQUES_PAIS.dano * (defensa ? ATAQUES_PAIS.conDefensa : 1) * (ras.includes('diplomatico') ? 0.5 : 1) * (ras.includes('dramatico') ? 2 : 1);
   const d = -l.rep * parte;
   moverRepLocal(e, l, d);
   const texto = m.ataque.replace('{local}', nombreZona(l.prov));
-  evento(`💥 ${texto} El local perdió ${String(Math.abs(redondear(d, 1))).replace('.', ',')} de reputación${defensa ? ` (tu ${DEFENSAS_PAIS[a.marca].nombre.toLowerCase()} frenó la mitad)` : ''}.`, 'desastre');
+  evento(`💥 ${texto} El local perdió ${String(Math.abs(redondear(d, 1))).replace('.', ',')} de reputación${defensa ? ` (tu ${DEFENSAS_PAIS[a.marca].nombre.toLowerCase()} frenó la mitad)` : ''}${ras.includes('diplomatico') && l.encargado.visible ? `; ${l.encargado.nombre}, diplomático, calmó las aguas` : ''}${ras.includes('dramatico') && l.encargado.visible ? `; ${l.encargado.nombre} subió un video llorando y lo empeoró` : ''}.`, 'desastre');
 }
 
 function infoArgMensual(e, c, evento) {
@@ -3715,7 +3731,7 @@ export function fmt(n) {
 
 export {
   HORAS_POR_SEMANA, PRODUCTOS, MAQUINAS, CURSOS, VENTAS, PRESTAMO, TUTORIAL, PROMO, CANSANCIO, PUESTOS, RASGOS, EQUIPO, CAPACITACION,
-  MAZO, LOCALES, VOLANTES, SERVICIOS, CYBER, TRAICIO, LELO_VIAJE, PROVINCIA, LELO_GERENTE, DEFENSAS, SEGURIDAD, EMPRESAS, LICITACION, TERCERIZAR,
+  MAZO, LOCALES, VOLANTES, SERVICIOS, CYBER, TRAICIO, LELO_VIAJE, PROVINCIA, LELO_GERENTE, DEFENSAS, SEGURIDAD, EMPRESAS, LICITACION, TERCERIZAR, TERCERIZADORAS,
   LELO_EMPLEADO, ABUELA, RRHH, PROVINCIAS_AR, PAIS, ENCARGADO, TRANSPORTE, LELO_COMERCIAL, TOPA, MARCAS, DEFENSAS_PAIS, GRANDES,
   EMPRESAS_PAIS, CLUBES_BARRIO, LICITACION_SEGUNDA, EVENTOS_MARCA, TRAICIO_TEXTOS,
   PAISES_SA, SUDAMERICA, TRANSPORTE_INT, LICITACION_PRIMERA, RIVALES_SA, LELO_SUD,
