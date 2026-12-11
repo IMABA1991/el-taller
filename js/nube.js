@@ -146,6 +146,7 @@ export async function bajarPartida() {
 
 export async function subirPartida(partida) {
   if (!fb || !usuario || !partida) return false;
+  if (partida.online) return subirPartidaOnline(partida);
   const { doc, setDoc } = fb.fs;
   await setDoc(doc(fb.db, 'partidas', usuario.uid), {
     datos: JSON.stringify(partida),
@@ -202,3 +203,117 @@ export async function puestoEnRanking(campo, valor, menorPrimero = false) {
   const r = await getCountFromServer(q);
   return r.data().count + 1;
 }
+
+// ---------- Modo online (v0.42): salas privadas de hasta 5 jugadores ----------
+// salas/{codigo}: { creador, semilla, creada, tope, jugadores: [uid...] }
+// salas/{codigo}/jugadores/{uid}: cómo va cada uno (apodo, semana, etapa, reputación, logros...)
+// partidasOnline/{uid}: la partida online de cada jugador (una sola a la vez)
+export const SALA = { maxJugadores: 5, tope: 780 }; // 15 años de 52 semanas
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I, para dictarlo sin confusiones
+const nuevoCodigo = () => Array.from({ length: 5 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
+export const normalizarCodigo = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+function sinNube() {
+  if (!fb) return fallo || 'La nube todavía no cargó. Probá de nuevo en unos segundos.';
+  if (!usuario) return 'Para jugar online tenés que entrar con tu cuenta (Google o email).';
+  return '';
+}
+
+export async function crearSala() {
+  const m = sinNube();
+  if (m) return { ok: false, motivo: m };
+  const { doc, getDoc, setDoc } = fb.fs;
+  for (let i = 0; i < 5; i++) {
+    const codigo = nuevoCodigo();
+    const ref = doc(fb.db, 'salas', codigo);
+    if ((await getDoc(ref)).exists()) continue;
+    const sala = { creador: usuario.uid, semilla: Math.floor(Math.random() * 2 ** 31), creada: Date.now(), tope: SALA.tope, jugadores: [usuario.uid] };
+    await setDoc(ref, sala);
+    return { ok: true, codigo, sala };
+  }
+  return { ok: false, motivo: 'No se pudo crear la sala. Probá de nuevo.' };
+}
+
+export async function leerSala(codigo) {
+  if (!fb) return null;
+  const { doc, getDoc } = fb.fs;
+  const s = await getDoc(doc(fb.db, 'salas', normalizarCodigo(codigo)));
+  return s.exists() ? { codigo: s.id, ...s.data() } : null;
+}
+
+export async function unirseSala(codigoEscrito) {
+  const m = sinNube();
+  if (m) return { ok: false, motivo: m };
+  const codigo = normalizarCodigo(codigoEscrito);
+  if (codigo.length !== 5) return { ok: false, motivo: 'El código tiene 5 letras o números.' };
+  const { doc, runTransaction } = fb.fs;
+  const ref = doc(fb.db, 'salas', codigo);
+  try {
+    const sala = await runTransaction(fb.db, async (t) => {
+      const s = await t.get(ref);
+      if (!s.exists()) throw new Error('noExiste');
+      const d = s.data();
+      if (d.jugadores.includes(usuario.uid)) return d;
+      if (d.jugadores.length >= SALA.maxJugadores) throw new Error('llena');
+      t.update(ref, { jugadores: [...d.jugadores, usuario.uid] });
+      return { ...d, jugadores: [...d.jugadores, usuario.uid] };
+    });
+    return { ok: true, codigo, sala };
+  } catch (err) {
+    if (err.message === 'noExiste') return { ok: false, motivo: `No existe ninguna sala con el código ${codigo}.` };
+    if (err.message === 'llena') return { ok: false, motivo: `La sala ${codigo} ya tiene ${SALA.maxJugadores} jugadores.` };
+    return { ok: false, motivo: 'No se pudo entrar a la sala. Probá de nuevo.' };
+  }
+}
+
+// Dejar la sala: se borra tu fila y tu partida online
+export async function salirDeSala(codigo) {
+  if (!fb || !usuario) return;
+  const { doc, runTransaction, deleteDoc } = fb.fs;
+  const ref = doc(fb.db, 'salas', codigo);
+  try {
+    await runTransaction(fb.db, async (t) => {
+      const s = await t.get(ref);
+      if (!s.exists()) return;
+      t.update(ref, { jugadores: s.data().jugadores.filter((u) => u !== usuario.uid) });
+    });
+  } catch { /* si la sala ya no está, no importa */ }
+  await deleteDoc(doc(fb.db, 'salas', codigo, 'jugadores', usuario.uid)).catch(() => {});
+  await deleteDoc(doc(fb.db, 'partidasOnline', usuario.uid)).catch(() => {});
+}
+
+export async function publicarEnSala(codigo, datos) {
+  if (!fb || !usuario) return false;
+  const { doc, setDoc } = fb.fs;
+  await setDoc(doc(fb.db, 'salas', codigo, 'jugadores', usuario.uid), datos);
+  return true;
+}
+
+// Escucha la tabla de la sala en vivo. Devuelve la función para dejar de escuchar.
+export function escucharSala(codigo, alCambiar) {
+  if (!fb) return () => {};
+  const { collection, onSnapshot } = fb.fs;
+  return onSnapshot(collection(fb.db, 'salas', codigo, 'jugadores'),
+    (r) => alCambiar(r.docs.map((d) => ({ uid: d.id, ...d.data() })), null),
+    () => alCambiar(null, 'No se pudo leer la sala.'));
+}
+
+export async function bajarPartidaOnline() {
+  if (!fb || !usuario) return null;
+  const { doc, getDoc } = fb.fs;
+  const s = await getDoc(doc(fb.db, 'partidasOnline', usuario.uid));
+  if (!s.exists()) return null;
+  try { return { partida: JSON.parse(s.data().datos), actualizado: s.data().actualizado || 0 }; } catch { return null; }
+}
+
+export async function subirPartidaOnline(partida) {
+  if (!fb || !usuario || !partida?.online) return false;
+  const { doc, setDoc } = fb.fs;
+  await setDoc(doc(fb.db, 'partidasOnline', usuario.uid), {
+    datos: JSON.stringify(partida), actualizado: partida._guardado || Date.now(), version: partida.version || 0,
+    semana: partida.semana || 0, meta: String(partida.meta || ''), sala: partida.online.sala,
+  });
+  return true;
+}
+
+export const miUid = () => usuario?.uid || null;

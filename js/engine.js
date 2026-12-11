@@ -29,6 +29,14 @@ const enteroEntre = (e, min, max) => Math.floor(entre(e, min, max + 1));
 const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 const redondear = (v, dec = 2) => Math.round(v * 10 ** dec) / 10 ** dec;
 // Para las etapas de Sudamérica, el mundo y el espacio (js/mundo.js)
+// Modo online (v0.42): lo que es "del mercado" (inflación, dólar) sale igual para todos los de una sala,
+// aunque cada uno juegue distinto. Es un número fijo para (semilla de la sala, qué cosa, número de mes).
+export function azarMercado(e, clave, n) {
+  let h = (e.online?.semillaMercado || 0) >>> 0;
+  for (const ch of `${clave}:${n}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x9e3779b1) >>> 0;
+  return siguienteAzar({ semilla: h });
+}
+export const SEMANAS_ONLINE = 780; // 15 años: tope de la partida online
 export { siguienteAzar as _azar, entre as _entre, enteroEntre as _enteroEntre, limitar as _limitar, redondear as _redondear };
 
 // ---------- Calendario ----------
@@ -373,7 +381,8 @@ const pctTxt = (x) => `${(Math.round(x * 10) / 10).toString().replace('.', ',')}
 function inflacionDelMes(e, c, evento) {
   if (e.semana < INFLACION.desdeSemana) return;
   const inf = e.inflacion;
-  let tasa = INFLACION.perfil[c.mes] + entre(e, -INFLACION.ruido, INFLACION.ruido);
+  const ruido = e.online ? -INFLACION.ruido + 2 * INFLACION.ruido * azarMercado(e, 'inflacion', inf.meses) : entre(e, -INFLACION.ruido, INFLACION.ruido);
+  let tasa = INFLACION.perfil[c.mes] + ruido;
   tasa = Math.max(INFLACION.minimoMes, tasa);
   // Diciembre cierra el año dentro de 30-40%
   const ultimos = inf.historial.slice(-11);
@@ -2233,6 +2242,12 @@ export function cerrarSemana(e, plan) {
   r.repDelta = redondear(e.rep - repInicial);
   e.semana += 1;
   e.semanaEnCurso = null;
+  // Online: a los 15 años la partida se termina (gana el que llegó más lejos en la sala)
+  if (e.online && !e.fin && e.semana > (e.online.tope || SEMANAS_ONLINE)) {
+    e.fin = 'tope';
+    r.hito = r.hito || 'tope';
+    evento('Pasaron 15 años: se terminó tu partida online. En la sala gana el que llegó más lejos.', 'hito');
+  }
 
   // 10. Lelo planea la semana que viene (puede correr un rumor) y se prepara el equipo
   planearPrimo(e);

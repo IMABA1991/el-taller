@@ -7,7 +7,7 @@ import {
 import {
   _azar as azar, _entre as entre, _enteroEntre as enteroEntre, _limitar as limitar, _redondear as redondear,
   subirSueldosDeEtapa, recalcularRepPais, moverRepLocal, baseMazo, plata$, planearAtaque, nombreZona,
-  nombreDelTaller, alquilerProvincia, formacionTotal, presentes, expEn,
+  nombreDelTaller, alquilerProvincia, formacionTotal, presentes, expEn, azarMercado, calendario,
 } from './engine.js';
 
 // ---------- Ayudas ----------
@@ -146,9 +146,31 @@ function elContinental(e, c, evento) {
 
 // El dólar exportador: se mueve todos los meses; a veces hay devaluación (lo de afuera vale más) y
 // después el atraso cambiario lo va comiendo.
+// Online: el dólar es el mismo para toda la sala. Se recalcula la serie desde el primer mes del juego.
+function dolarDeLaSala(e) {
+  const D = SUDAMERICA.dolar;
+  const c = calendario(e.semana);
+  const mes = (c.anio - 1) * 12 + c.mes;
+  let d = 1;
+  for (let n = 0; n <= mes; n++) {
+    d *= 1 - D.ruido + 2 * D.ruido * azarMercado(e, 'dolar', n);
+    if (azarMercado(e, 'devaluacion', n) < D.probDevaluacion) d *= D.devaluacion.min + (D.devaluacion.max - D.devaluacion.min) * azarMercado(e, 'salto', n);
+    else d += (1 - d) * D.vuelta;
+    d = limitar(d, D.min, D.max);
+  }
+  return { d: redondear(d, 3), devaluacion: azarMercado(e, 'devaluacion', mes) < D.probDevaluacion };
+}
+
 function moverDolar(e) {
   const D = SUDAMERICA.dolar;
   const s = e.sud;
+  if (e.online) {
+    const antes = s.dolar;
+    const x = dolarDeLaSala(e);
+    s.dolar = x.d;
+    s.dolarCambio = { antes, devaluacion: x.devaluacion };
+    return;
+  }
   const antes = s.dolar;
   let d = s.dolar * entre(e, 1 - D.ruido, 1 + D.ruido);
   let devaluacion = false;

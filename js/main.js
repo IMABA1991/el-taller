@@ -19,7 +19,7 @@ import {
   TRAICIO_TEXTOS, elegirOrigen, nombreCiudad, pistaProvincia, abrirLocal, cambiarEncargado, asignarLelo, cambiarDefensaPais, costoDefensaPais,
   gastosLocalesDelMes, provinciasLibres, costoAbrirLocal, alquilerLocal, sueldoEncargado, ofertaPaisVigente, tomarOfertaPais, enCamino,
   costoTraslado, cumpleRequisito, puedeOfertarLicitacion, coberturaRRHH, tieneRRHH, horasCostura, elegirGenero,
-  inflacionActual, clientesDeLaSemana, rechazarCliente, marcasRanking,
+  inflacionActual, clientesDeLaSemana, rechazarCliente, marcasRanking, SEMANAS_ONLINE,
   enSudamerica, enMundo, enEspacio, conFiliales, nombreZona, paisesLibres, PAISES_SA, SUDAMERICA, TRANSPORTE_INT, RIVALES_SA, repLicitacion,
 } from './engine.js';
 import {
@@ -32,6 +32,7 @@ import { guardar, cargar, borrar } from './storage.js';
 import {
   iniciarNube, alCambiar, estadoNube, entrarConGoogle, entrarConEmail, crearCuentaEmail, recuperarClave, navegadorDeApp, salir, bajarPartida, subirPartida,
   leerMiRanking, guardarMiRanking, borrarMiRanking, topRanking, puestoEnRanking,
+  crearSala, leerSala, unirseSala, salirDeSala, publicarEnSala, escucharSala, bajarPartidaOnline, normalizarCodigo, SALA, miUid,
 } from './nube.js';
 import { imagen } from './arte.js';
 import { sonido, sonidoDeEvento, alternarSonido, sonidoActivo, flotar, contar } from './efectos.js';
@@ -128,14 +129,16 @@ let avisoNube = '';
 let conflicto = null; // { local, nube } cuando no está claro cuál seguir
 
 function programarSubida() {
-  if (!nubeLista || !partida) return;
+  if (!partida || (!nubeLista && !(partida.online && estadoNube().usuario))) return;
   clearTimeout(subidaPendiente);
   subidaPendiente = setTimeout(subirAhora, 15000);
 }
 function subirAhora() {
   clearTimeout(subidaPendiente);
   subidaPendiente = null;
-  if (!nubeLista || !partida) return;
+  if (!partida) return;
+  if (partida.online) { if (estadoNube().usuario) { subirPartida(partida).catch(() => {}); publicarEstadoOnline(); } return; }
+  if (!nubeLista) return;
   subirPartida(partida).catch(() => { avisoNube = 'No se pudo subir la partida a la nube. Se reintenta en el próximo guardado.'; });
   actualizarRanking();
 }
@@ -160,7 +163,8 @@ async function sincronizarNube() {
     uidSincronizado = null;
     return;
   }
-  const local = partida || cargar();
+  const actual = partida && !partida.online ? partida : null; // la partida online se sincroniza aparte
+  const local = actual || cargar();
   const tLocal = local?._guardado || 0;
   const tNube = enNube?.actualizado || 0;
   if (!enNube) {
@@ -173,7 +177,7 @@ async function sincronizarNube() {
   } else {
     const nubeMasNueva = tNube > tLocal;
     const masNuevaAvanza = nubeMasNueva ? enNube.partida.semana >= local.semana : local.semana >= enNube.partida.semana;
-    if (masNuevaAvanza && !(nubeMasNueva && partida)) {
+    if (masNuevaAvanza && !(nubeMasNueva && actual)) {
       // La más nueva también es la más avanzada: se sigue esa sin preguntar
       if (nubeMasNueva) guardar(enNube.partida, { marcar: false });
       else subirPartida(local).catch(() => {});
@@ -203,13 +207,13 @@ function pantallaConflicto() {
     conflicto = null;
     nubeLista = true;
     subirPartida(local).catch(() => {});
-    if (partida) siguientePantalla(); else pantallaInicio();
+    if (partida && !partida.online) siguientePantalla(); else pantallaInicio();
   };
   document.getElementById('usarNube').onclick = () => {
     conflicto = null;
     guardar(nube, { marcar: false });
     nubeLista = true;
-    partida = null;
+    if (!partida?.online) partida = null;
     pantallaInicio();
   };
 }
@@ -378,7 +382,7 @@ async function pantallaRanking(volver, mensaje = '') {
     if (ap) ap.onclick = async () => {
       const v = validarApodo(document.getElementById('apodo').value);
       if (!v.ok) { pantallaRanking(volver, v.motivo); return; }
-      const actual = partida || cargar();
+      const actual = (partida && !partida.online ? partida : null) || cargar();
       const datos = actual ? mejoresMarcas(null, actual, v.apodo) : { apodo: v.apodo, facturacion: 0, ganancia: 0, lejos: 0, etapa: 0, rep: 0, semana: 1, actualizado: Date.now() };
       try { await guardarMiRanking(datos); miRanking = datos; pantallaRanking(volver, '¡Listo! Ya aparecés en el ranking.'); }
       catch { pantallaRanking(volver, 'No se pudo guardar en el ranking. Probá de nuevo en un rato.'); }
@@ -423,6 +427,202 @@ async function pantallaRanking(volver, mensaje = '') {
   }
 }
 
+
+// ---------- Modo online (v0.42) ----------
+// Salas privadas de hasta 5 jugadores. Cada uno juega a su ritmo, todos con la misma semilla (el mismo arranque)
+// y el mismo mercado (inflación y dólar). Se ve una tabla en vivo y los logros de los demás llegan como noticias.
+// Gana el que gana el espacio en menos semanas de juego; si nadie lo logra en 15 años, el que llegó más lejos.
+let nuevaOnline = null; // { codigo, semilla, apodo } mientras se arma la partida
+let salaVista = null; // { codigo, filas, error, dejar }
+let confirmarSalida = false;
+const LOGROS_ONLINE = {
+  mejorDeLaCiudad: 'ganó la ciudad', reconquista: 'volvió a ganar la ciudad', perdisteProvincia: 'perdió la provincia con Traicio',
+  mejorDeLaProvincia: 'ganó la provincia', mejorDelPais: 'es la marca del país', perdistePais: 'perdió el país con Topa',
+  mejorDeSudamerica: 'es la marca de Sudamérica', perdisteSudamerica: 'perdió Sudamérica', mejorDelMundo: 'es la mejor marca del mundo',
+  mejorDelEspacio: '¡ganó el espacio! 🚀', extincion: 'provocó la extinción humana 👽', quiebra: 'fundió el taller', tope: 'llegó a los 15 años',
+};
+
+function datosOnline(e) {
+  const m = marcasRanking(e);
+  return {
+    apodo: e.online.apodo, semana: Math.min(e.semana, 800), etapa: m.etapa, rep: Math.max(0, Math.min(100, m.rep)), lejos: m.etapa * 1000 + Math.max(0, Math.min(100, m.rep)),
+    ganancia: Math.round(m.ganancia || 0), fin: e.fin || '', taller: /^tu taller/i.test(String(nombreDelTaller(e) || '')) ? '' : String(nombreDelTaller(e)).slice(0, 40),
+    logros: (e.online.logros || []).slice(-30), actualizado: Date.now(),
+  };
+}
+let publicando = false;
+async function publicarEstadoOnline() {
+  if (!partida?.online || publicando) return;
+  publicando = true;
+  try { await publicarEnSala(partida.online.sala, datosOnline(partida)); } catch { /* se reintenta en el próximo guardado */ }
+  publicando = false;
+}
+function anotarLogroOnline(r) {
+  if (!partida?.online || !r.hito || !LOGROS_ONLINE[r.hito]) return;
+  (partida.online.logros ||= []).push({ s: r.semana, h: r.hito });
+  guardarPartida();
+  subirAhora();
+}
+
+// Orden de la sala: primero los que ganaron el espacio (menos semanas), después el que llegó más lejos
+function ordenarSala(filas) {
+  const gano = (f) => f.fin === 'victoria';
+  return [...filas].sort((a, b) => (gano(b) - gano(a)) || (gano(a) ? a.semana - b.semana : (b.lejos - a.lejos) || (a.semana - b.semana)));
+}
+// ¿Ya está decidido? Si alguien ganó el espacio en la semana W, cuando todos los demás terminaron o pasaron W.
+function resultadoSala(filas) {
+  if (!filas.length) return null;
+  const orden = ordenarSala(filas);
+  const lider = orden[0];
+  const terminado = (f) => Boolean(f.fin);
+  if (lider.fin === 'victoria' && orden.slice(1).every((f) => terminado(f) || f.semana > lider.semana)) return { ganador: lider };
+  if (orden.every(terminado)) return { ganador: lider };
+  return { lider };
+}
+const estadoFila = (f) => ({ victoria: '🚀 ganó el espacio', extincion: '👽 extinción', quiebra: '💀 fundió', tope: '⌛ 15 años' }[f.fin] || '⏳ jugando');
+function tablaSala(filas) {
+  if (!filas) return '<p class="suave">Cargando la sala…</p>';
+  if (!filas.length) return '<p class="suave">Todavía nadie arrancó su partida.</p>';
+  const yo = miUid();
+  const res = resultadoSala(filas);
+  const cab = res.ganador ? `<p><strong>🏆 Ganó ${escaparTexto(res.ganador.apodo)}</strong>${res.ganador.fin === 'victoria' ? ` (espacio en ${res.ganador.semana - 1} semanas)` : ''}.</p>` : `<p class="suave">Va ganando <strong>${escaparTexto(res.lider.apodo)}</strong>.</p>`;
+  return `${cab}<ol class="ranking sala">${ordenarSala(filas).map((f, i) => `<li class="${f.uid === yo ? 'yo' : ''}"><span class="puesto">${i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}.`}</span><span class="apodo">${escaparTexto(f.apodo)}<br><small class="suave">${f.taller ? `${escaparTexto(f.taller)} · ` : ''}sem. ${f.semana} · ${estadoFila(f)}</small></span><span class="valor">${f.etapa >= 6 ? ETAPAS_RANKING[6] : `${ETAPAS_RANKING[f.etapa]} · ${f.rep}${f.etapa === 5 ? '%' : ''}`}<br><small class="suave">${plataCorta(f.ganancia || 0)}</small></span></li>`).join('')}</ol>
+    <p class="suave">La plata es la ganancia de toda la partida, en pesos de enero del año 1 (sin inflación).</p>`;
+}
+
+// Escucha la sala: actualiza la tabla y junta como noticias los logros nuevos de los demás
+function escucharSalaOnline(codigo) {
+  if (salaVista?.codigo === codigo) return;
+  salaVista?.dejar?.();
+  salaVista = { codigo, filas: null, error: '', dejar: null };
+  salaVista.dejar = escucharSala(codigo, (filas, error) => {
+    if (!salaVista || salaVista.codigo !== codigo) return;
+    salaVista.filas = filas;
+    salaVista.error = error || '';
+    if (filas && partida?.online?.sala === codigo) {
+      const o = partida.online;
+      o.vistos ||= {};
+      for (const f of filas) {
+        if (f.uid === miUid()) continue;
+        for (const l of f.logros || []) {
+          const id = `${f.uid}:${l.s}:${l.h}`;
+          if (o.vistos[id]) continue;
+          o.vistos[id] = 1;
+          if (LOGROS_ONLINE[l.h]) (o.noticias ||= []).push(`${f.apodo} ${LOGROS_ONLINE[l.h]} (semana ${l.s})`);
+        }
+      }
+    }
+    if (pantallaActual === 'sala') pintarSala();
+  });
+}
+
+function avisoNoticiasOnline() {
+  const n = partida?.online?.noticias;
+  if (!n?.length) return;
+  const txt = `📰 Noticias de tu sala: ${n.slice(-5).join(' · ')}.`;
+  aviso = aviso ? `${txt}<br>${aviso}` : txt;
+  partida.online.noticias = [];
+}
+
+let volverSala = null;
+function pantallaSala(volver) {
+  pantallaActual = 'sala';
+  volverSala = volver;
+  confirmarSalida = false;
+  if (partida?.online) escucharSalaOnline(partida.online.sala);
+  pintarSala();
+}
+function pintarSala() {
+  const e = partida;
+  const codigo = e?.online?.sala;
+  window.scrollTo(0, 0);
+  app.innerHTML = `
+    <h1>🌐 Tu sala</h1>
+    <div class="tarjeta"><p>Código: <strong class="codigo-sala">${codigo}</strong></p>
+      <p class="suave">Pasáselo a quien quieras invitar (hasta ${SALA.maxJugadores} jugadores). Cada uno juega a su ritmo, con el mismo arranque, la misma inflación y el mismo dólar.</p>
+      <div class="alterna"><button type="button" class="chico" id="compartirSala">Compartir invitación</button></div></div>
+    <div class="tarjeta">${salaVista?.error ? `<p class="suave">${salaVista.error}</p>` : tablaSala(salaVista?.filas)}
+      <p class="suave">Gana el que gana el espacio en menos semanas de juego. Si nadie lo logra en 15 años (semana ${SEMANAS_ONLINE}), gana el que llegó más lejos.</p></div>
+    <button class="boton" id="volverSala">Volver</button>
+    <button class="boton secundario ${confirmarSalida ? 'peligro' : ''}" id="dejarSala">${confirmarSalida ? 'Tocá de nuevo: perdés tu partida online' : 'Dejar la sala'}</button>
+  `;
+  document.getElementById('volverSala').onclick = () => (volverSala || pantallaInicio)();
+  document.getElementById('compartirSala').onclick = async () => {
+    const url = `${location.origin}${location.pathname}?sala=${codigo}`;
+    const texto = `¡Jugá conmigo a El Taller! Entrá con este link o con el código ${codigo} en "Jugar online".`;
+    try { if (navigator.share) await navigator.share({ title: 'El Taller', text: texto, url }); else { await navigator.clipboard.writeText(`${texto} ${url}`); aviso = null; document.getElementById('compartirSala').textContent = '¡Copiado!'; } } catch { /* cancelado */ }
+  };
+  document.getElementById('dejarSala').onclick = async () => {
+    if (!confirmarSalida) { confirmarSalida = true; pintarSala(); return; }
+    salaVista?.dejar?.();
+    salaVista = null;
+    await salirDeSala(codigo).catch(() => {});
+    borrar('online');
+    partida = null;
+    pantallaOnline('Dejaste la sala.');
+  };
+}
+
+// Entrada al modo online: seguir la partida online, crear una sala o unirse con un código
+async function pantallaOnline(mensaje = '') {
+  pantallaActual = 'online';
+  window.scrollTo(0, 0);
+  const { listo, usuario } = estadoNube();
+  const base = (cuerpo) => {
+    app.innerHTML = `<h1>🌐 Jugar online</h1><p class="suave">Salas privadas de hasta ${SALA.maxJugadores} jugadores. Cada uno juega a su ritmo, con el mismo arranque y el mismo mercado; se ven en una tabla en vivo y se enteran de los logros de los demás. Dura hasta 15 años de juego.</p>
+      ${mensaje ? `<div class="tarjeta tio"><p>${mensaje}</p></div>` : ''}${cuerpo}<button class="boton secundario" id="volverOnline">Volver</button>`;
+    document.getElementById('volverOnline').onclick = pantallaInicio;
+  };
+  if (!listo) { base('<p class="suave">Conectando con la nube…</p>'); return; }
+  if (!usuario) { base('<div class="tarjeta"><p>Para jugar online tenés que entrar con tu cuenta (Google o email y contraseña). Volvé al inicio y entrá desde abajo de todo.</p></div>'); return; }
+  base('<p class="suave">Buscando tu partida online…</p>');
+  let local = cargar('online');
+  try {
+    const remota = await bajarPartidaOnline();
+    if (remota && (!local || (remota.actualizado || 0) > (local._guardado || 0))) { local = remota.partida; guardar(local, { marcar: false }); }
+  } catch { /* sin nube: se usa la de este dispositivo */ }
+  if (pantallaActual !== 'online') return;
+  if (local?.online) {
+    escucharSalaOnline(local.online.sala);
+    base(`<div class="tarjeta"><h3>Tu partida online</h3><p>Sala <strong class="codigo-sala">${local.online.sala}</strong> · ${resumenPartida(local)}</p>
+      <button class="boton" id="seguirOnline">${local.fin ? 'Ver cómo terminó' : `Continuar (semana ${local.semana})`}</button>
+      <button class="boton secundario" id="verSala">Ver la sala</button></div>`);
+    const entrar = () => { partida = migrarPartida(local); pantallaActual = 'juego'; prepararPlanes(); };
+    document.getElementById('seguirOnline').onclick = () => { entrar(); siguientePantalla(); };
+    document.getElementById('verSala').onclick = () => { entrar(); pantallaSala(() => pantallaOnline()); };
+    return;
+  }
+  const codigoLink = normalizarCodigo(new URLSearchParams(location.search).get('sala') || '');
+  base(`<div class="tarjeta"><label class="campo"><span>Tu apodo en la sala</span><input type="text" id="apodoOnline" maxlength="20" value="${escaparTexto(miRanking?.apodo || '')}" placeholder="3 a 20 letras"></label></div>
+    <div class="tarjeta"><h3>Unirme a una sala</h3><label class="campo"><span>Código</span><input type="text" id="codigoOnline" maxlength="5" value="${codigoLink}" placeholder="Por ejemplo: K7M2Q" style="text-transform:uppercase"></label>
+      <button class="boton" id="unirmeOnline">Unirme</button></div>
+    <div class="tarjeta"><h3>Crear una sala</h3><p class="suave">Te damos un código para pasarle a tus amigos.</p><button class="boton secundario" id="crearOnline">Crear sala</button></div>`);
+  const arrancar = (r) => {
+    const v = validarApodo(document.getElementById('apodoOnline').value);
+    nuevaOnline = { codigo: r.codigo, semilla: r.sala.semilla, tope: r.sala.tope || SEMANAS_ONLINE, apodo: v.apodo };
+    pantallaActual = 'juego';
+    pantallaOrigen();
+  };
+  const usar = async (boton, texto, accion) => {
+    const v = validarApodo(document.getElementById('apodoOnline').value);
+    if (!v.ok) { pantallaOnline(v.motivo); return; }
+    boton.disabled = true; boton.textContent = texto;
+    const r = await accion();
+    if (!r.ok) { pantallaOnline(r.motivo); return; }
+    arrancar(r);
+  };
+  document.getElementById('crearOnline').onclick = (ev) => usar(ev.currentTarget, 'Creando…', () => crearSala());
+  document.getElementById('unirmeOnline').onclick = (ev) => usar(ev.currentTarget, 'Entrando…', () => unirseSala(document.getElementById('codigoOnline').value));
+}
+
+function pantallaFinOnline() {
+  window.scrollTo(0, 0);
+  app.innerHTML = `<h1>Pasaron 15 años ⌛</h1>
+    <div class="tarjeta"><p>Se terminó tu partida online. Llegaste a la semana ${partida.semana - 1} con ${nombreDelTaller(partida)}.</p><p>En la sala gana el que ganó el espacio en menos semanas; si nadie lo logró, el que llegó más lejos.</p></div>
+    <button class="boton" id="verSalaFin">Ver la sala</button>`;
+  document.getElementById('verSalaFin').onclick = () => pantallaSala(() => pantallaInicio());
+}
+
 // ---------- Pantalla: inicio ----------
 function pantallaInicio() {
   pantallaActual = 'inicio';
@@ -439,12 +639,14 @@ function pantallaInicio() {
     ${guardada ? `<button class="boton" id="continuar" ${esperando ? 'disabled' : ''}>Continuar partida (semana ${guardada.semana})</button>` : ''}
     <button class="boton ${guardada ? 'secundario' : ''}" id="nueva" ${esperando ? 'disabled' : ''}>Nueva partida</button>
     ${avisoNube ? `<div class="tarjeta tio"><p>${avisoNube}</p></div>` : ''}
+    <button class="boton secundario" id="jugarOnline" ${esperando ? 'disabled' : ''}>🌐 Jugar online</button>
     <button class="boton secundario" id="verRanking" ${esperando ? 'disabled' : ''}>🏆 Ranking</button>
     ${bloqueCuenta()}
   `;
   avisoNube = '';
   conectarCuenta();
   document.getElementById('verRanking').onclick = () => pantallaRanking(() => pantallaInicio());
+  document.getElementById('jugarOnline').onclick = () => pantallaOnline();
   document.getElementById('nueva').onclick = () => {
     if (guardada && !confirmarReinicio) {
       confirmarReinicio = true;
@@ -453,6 +655,7 @@ function pantallaInicio() {
       return;
     }
     confirmarReinicio = false;
+    nuevaOnline = null;
     pantallaActual = 'juego';
     pantallaOrigen();
   };
@@ -550,11 +753,21 @@ function pantallaPrestamo() {
   `;
   app.querySelectorAll('[data-opcion]').forEach((b) => {
     b.onclick = () => {
-      borrar();
-      partida = nuevaPartida(b.dataset.opcion, Date.now() >>> 0, origenForm);
+      if (nuevaOnline) {
+        const o = nuevaOnline;
+        nuevaOnline = null;
+        borrar('online');
+        partida = nuevaPartida(b.dataset.opcion, o.semilla, origenForm);
+        partida.online = { sala: o.codigo, tope: o.tope, semillaMercado: o.semilla, apodo: o.apodo, logros: [], vistos: {}, noticias: [] };
+        escucharSalaOnline(o.codigo);
+      } else {
+        borrar();
+        partida = nuevaPartida(b.dataset.opcion, Date.now() >>> 0, origenForm);
+      }
       prepararPlanes();
       aviso = `Elegiste la opción ${b.dataset.opcion}. Compraste la máquina de tazas: te quedan ${plata(partida.plata)} para insumos.`;
       guardarPartida();
+      if (partida.online) subirAhora();
       pantallaSemana();
     };
   });
@@ -584,8 +797,9 @@ function bloqueEncabezado(e, extra = '') {
       ${extra}
       ${menuAbierto ? `<div class="menu">
         <button id="menuInicio">Volver al inicio</button>
+        ${partida?.online ? '<button id="menuSala">🌐 Tu sala</button>' : ''}
         <button id="menuRanking">🏆 Ranking</button>
-        <button id="reiniciar" class="peligro">${confirmarReinicio ? 'Tocá de nuevo para borrar la partida' : 'Empezar de nuevo'}</button>
+        ${partida?.online ? '' : `<button id="reiniciar" class="peligro">${confirmarReinicio ? 'Tocá de nuevo para borrar la partida' : 'Empezar de nuevo'}</button>`}
       </div>` : ''}
     </div>`;
 }
@@ -706,6 +920,8 @@ function conectarMenu() {
   if (partida) plataVista = partida.plata;
   const inicio = document.getElementById('menuInicio');
   if (inicio) inicio.onclick = () => { menuAbierto = false; pantallaInicio(); };
+  const ms = document.getElementById('menuSala');
+  if (ms) ms.onclick = () => { menuAbierto = false; if (subidaPendiente) subirAhora(); pantallaSala(() => { pantallaActual = 'juego'; siguientePantalla(); }); };
   const rk = document.getElementById('menuRanking');
   if (rk) rk.onclick = () => { menuAbierto = false; if (subidaPendiente) subirAhora(); pantallaRanking(() => { pantallaActual = 'juego'; siguientePantalla(); }); };
   const reiniciar = document.getElementById('reiniciar');
@@ -2025,6 +2241,7 @@ function terminarSemana() {
   const r = cerrarSemana(partida, plan);
   if (!r.ok) { aviso = r.errores.join(' '); refrescar(true); return; }
   guardarPartida();
+  anotarLogroOnline(r.resumen);
   pub = planPublicidad();
   pantallaResumen(r.resumen);
 }
@@ -2218,7 +2435,14 @@ function pantallaFinalEspacio(gano) {
       <p class="suave">Llegaste a la semana ${e.semana - 1}. La próxima: probá más los trajes antes de entregar.</p>
     </div>
     <button class="boton" id="otra">Empezar de nuevo</button>`;
-  document.getElementById('otra').onclick = () => { borrar(); partida = null; pantallaPrestamo(); };
+  finalConSala();
+}
+
+// En una partida online no se empieza de nuevo: se ve la sala
+function finalConSala() {
+  const b = document.getElementById('otra');
+  if (partida?.online) { b.textContent = 'Ver la sala'; b.onclick = () => pantallaSala(() => pantallaInicio()); return; }
+  b.onclick = () => { borrar(); partida = null; pantallaPrestamo(); };
 }
 
 function pantallaQuiebra() {
@@ -2231,11 +2455,13 @@ function pantallaQuiebra() {
     </div>
     <button class="boton" id="otra">Empezar de nuevo</button>
   `;
-  document.getElementById('otra').onclick = () => { borrar(); partida = null; pantallaPrestamo(); };
+  finalConSala();
 }
 
 function siguientePantalla() {
-  if (partida.fin === 'quiebra') pantallaQuiebra();
+  if (partida.online) { escucharSalaOnline(partida.online.sala); avisoNoticiasOnline(); }
+  if (partida.fin === 'tope') pantallaFinOnline();
+  else if (partida.fin === 'quiebra') pantallaQuiebra();
   else if (partida.fin === 'victoria' || partida.fin === 'extincion') pantallaFinalEspacio(partida.fin === 'victoria');
   else if (partida.introSud) { delete partida.introSud; guardarPartida(); pantallaHito('¡Llegó Sudamérica! 🌎', [`${nombreDelTaller(partida)} ya es la marca del país.`, ...introSudamerica(partida)], 'Arrancar Sudamérica'); }
   else if (!partida.genero) pantallaGenero();

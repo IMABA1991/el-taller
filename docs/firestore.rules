@@ -4,6 +4,8 @@ rules_version = '2';
 // - partidas/{uid}: cada jugador solo lee y guarda su propia partida.
 // - ranking/{uid}: lo lee cualquiera; cada jugador escribe solo el suyo, con valores posibles.
 // v0.40: etapas hasta 6 (Sudamérica, mundo, espacio y ganar el juego) y "más rápido" para esas etapas.
+// v0.42: modo online. salas/{codigo} (hasta 5 jugadores), salas/{codigo}/jugadores/{uid} (cómo va cada uno) y
+//        partidasOnline/{uid} (la partida online de cada jugador).
 service cloud.firestore {
   match /databases/{database}/documents {
     match /partidas/{uid} {
@@ -36,6 +38,51 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid && rankingValido(request.resource.data);
+    }
+
+    match /partidasOnline/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['datos', 'actualizado', 'version', 'semana', 'meta', 'sala'])
+        && request.resource.data.datos is string
+        && request.resource.data.datos.size() < 900000;
+    }
+
+    // Sala: cualquiera con cuenta la puede leer (con el código). Cada uno solo se agrega o se saca a sí mismo.
+    match /salas/{codigo} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && codigo.size() == 5
+        && request.resource.data.keys().hasOnly(['creador', 'semilla', 'creada', 'tope', 'jugadores'])
+        && request.resource.data.creador == request.auth.uid
+        && request.resource.data.jugadores == [request.auth.uid]
+        && request.resource.data.semilla is int && request.resource.data.tope == 780;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jugadores'])
+        && request.resource.data.jugadores.size() <= 5
+        && ((request.resource.data.jugadores.size() == resource.data.jugadores.size() + 1
+              && request.resource.data.jugadores.hasAll(resource.data.jugadores)
+              && request.resource.data.jugadores.hasAny([request.auth.uid])
+              && !resource.data.jugadores.hasAny([request.auth.uid]))
+          || (request.resource.data.jugadores.size() == resource.data.jugadores.size() - 1
+              && resource.data.jugadores.hasAll(request.resource.data.jugadores)
+              && resource.data.jugadores.hasAny([request.auth.uid])
+              && !request.resource.data.jugadores.hasAny([request.auth.uid])));
+
+      match /jugadores/{uid} {
+        allow read: if request.auth != null;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && get(/databases/$(database)/documents/salas/$(codigo)).data.jugadores.hasAny([uid])
+          && request.resource.data.keys().hasOnly(['apodo', 'semana', 'etapa', 'rep', 'lejos', 'ganancia', 'fin', 'taller', 'logros', 'actualizado'])
+          && request.resource.data.apodo is string && request.resource.data.apodo.size() >= 3 && request.resource.data.apodo.size() <= 20
+          && request.resource.data.semana is int && request.resource.data.semana >= 1 && request.resource.data.semana <= 800
+          && request.resource.data.etapa is int && request.resource.data.etapa >= 0 && request.resource.data.etapa <= 6
+          && request.resource.data.rep is int && request.resource.data.rep >= 0 && request.resource.data.rep <= 100
+          && request.resource.data.lejos == request.resource.data.etapa * 1000 + request.resource.data.rep
+          && request.resource.data.ganancia is int
+          && request.resource.data.taller is string && request.resource.data.taller.size() <= 40
+          && request.resource.data.logros is list && request.resource.data.logros.size() <= 30;
+      }
     }
 
     match /{document=**} {

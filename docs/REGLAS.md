@@ -1,6 +1,6 @@
 # El Taller — Documento de diseño del juego
 
-> Versión 0.41 · El juego completo, de la ciudad al espacio
+> Versión 0.42 · El juego completo, de la ciudad al espacio, con modo online
 > Juego web por turnos, para jugar solo, contra bots o online.
 
 ---
@@ -29,6 +29,12 @@ Simulador de emprendedor de sublimación con humor argentino. Arrancás sin nada
   - **Merma mensual:** si hay stock guardado, una vez por mes se pierde un producto (gotera, se cayó de la mesa, lo regalaste en un cumpleaños que te olvidaste, el perro, tu vieja se lo regaló a la vecina...). Por eso conviene sacar el sobrante en la feria.
 - **Guardado (v0.32):** la partida se guarda siempre en el navegador. Si entrás con tu **cuenta de Google** (botón en la pantalla de inicio), además se sube a la nube (como mucho cada 15 segundos y al cerrar o esconder la página) y la seguís desde la PC o el celular. Al entrar se compara con lo que ya hay en la nube: si la copia más nueva es también la más avanzada, se sigue esa sin preguntar; si no, el juego muestra las dos (semana, meta, plata y fecha) y elegís con cuál seguir. Sin cuenta se juega igual. Desde navegadores de adentro de apps (Instagram, Facebook) Google no deja entrar: el juego avisa que hay que abrirlo en Chrome o Safari.
 - **Ranking (v0.33, ampliado en la v0.40):** botón **🏆 Ranking** en el inicio y en el menú ⋮. Cuatro rankings: **Más ganó** (ganancia de toda la partida), **Más facturó** (todo lo vendido), **Más rápido** (semanas desde el arranque hasta ganar la ciudad, la provincia, el país, Sudamérica, el mundo o el espacio; menos es mejor) y **Más lejos** (etapa alcanzada: ciudad, provincia, país, Sudamérica, mundo, misión espacial o juego ganado; con la reputación de esa etapa, el progreso del mundo o el % de la última prueba de los trajes). La plata va en **pesos de enero del año 1** (descontada la inflación con el índice de costos), para comparar partidas cortas y largas. Cuenta la **mejor marca** de cada jugador en cada ranking, aunque empiece otra partida. Para aparecer hay que entrar con Google y elegir un **apodo** (3 a 20 letras, con filtro de palabras feas; no se muestra el nombre ni el email); se puede cambiar o dejar de aparecer. Se ve el top 50 y tu puesto. Las marcas se suben junto con la partida. Plan gratis: los números los calcula el juego de cada jugador y las reglas de Firestore rechazan valores imposibles (ciudad en menos de 15 semanas, provincia en menos de 40, país en menos de 80, Sudamérica en menos de 150, mundo en menos de 220, espacio en menos de 225, más de $300 M por semana, etc.; copia en `docs/firestore.rules`); no es a prueba de alguien que sepa programar. Las partidas de antes de la v0.33 empiezan a contar desde que se actualizan, y las etapas que ya habían ganado no entran en "Más rápido".
+- **Modo online (v0.42):** botón **🌐 Jugar online** en el inicio (hace falta entrar con una cuenta). Salas privadas de **hasta 5 jugadores**: uno crea la sala y comparte un código de 5 letras (o un link con el código); los demás se unen con él.
+  - **Cada uno juega a su ritmo:** nadie espera a nadie. Todos arrancan con la **misma semilla** (el mismo punto de partida) y el **mismo mercado**: la inflación de cada mes y el dólar salen iguales para toda la sala, juegue como juegue cada uno. Lo demás (pedidos, eventos, rivales) depende de cómo juegue cada uno.
+  - **Tabla en vivo** (menú ⋮ → 🌐 Tu sala): apodo, nombre del taller, semana, etapa y reputación, ganancia de toda la partida (en pesos de enero del año 1) y si sigue jugando. Los **logros de los demás** (ganar la ciudad, la provincia, el país, Sudamérica, el mundo, el espacio; perder una etapa; fundir) llegan como **noticias** al empezar la semana.
+  - **Final:** gana el que **gana el espacio en menos semanas de juego** (no en horas reales, para que no gane el que tiene más tiempo libre). Queda decidido cuando todos los demás terminaron o ya pasaron esa semana. Si nadie gana el espacio en **15 años de juego (semana 780)**, gana el que llegó más lejos. A los 15 años cada partida se termina sola.
+  - La partida online se guarda aparte de la partida de siempre (no se pisan) y en la nube (`partidasOnline/{uid}`). Se puede tener una sola partida online a la vez; **Dejar la sala** la borra. En una partida online no se puede "empezar de nuevo".
+  - *Más adelante (segunda etapa):* competencia directa entre los jugadores (por ejemplo, en las mismas licitaciones).
 - **Inicio de sesión:** con cuenta de Google (v0.32) o con **email y contraseña** (v0.41: crear cuenta, entrar y "me olvidé la contraseña"; al crearla llega un email de verificación, que no es obligatorio). Desde los navegadores de adentro de las apps, donde Google no deja entrar, se ofrece directamente el email.
 - **Diseño pensado primero para celular** (pantalla vertical, botones grandes); en la PC funciona igual.
 - **Servidor:** Firebase, plan gratuito Spark, proyecto `el-taller-38851` de la cuenta ventas@amoresublimacion.com.ar (Authentication con Google + Firestore en Santiago de Chile). El juego sigue publicado en GitHub Pages (dominio autorizado `imaba1991.github.io`); Firebase solo guarda las cuentas y las partidas, en `partidas/{uid}`. Las reglas de Firestore dejan que cada jugador lea y escriba solo su propia partida.
@@ -139,7 +145,7 @@ Terminaste el secundario en diciembre y no sabés qué hacer. En las fiestas hab
 | Mundo | No hay una marca rival: la pelea es abrir y sostener las 8 sucursales sin descuidar Sudamérica (ver 4.5) |
 | Espacio | Los alienígenas: exigentes, pero no malos (ver 4.6) |
 
-- El modo multijugador online queda para más adelante.
+- **Modo online (v0.42):** los otros jugadores de la sala no te atacan: compiten por llegar más lejos o más rápido (ver 1). La competencia directa queda para una segunda etapa.
 
 ### 2.4 Traicio Nero (rival de la provincia)
 
@@ -1007,7 +1013,8 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 - [x] Revisar el balance de la plata en el país: la caja se usa en Sudamérica (filiales), el mundo (aperturas y equipamiento) y la sublimadora interplanetaria.
 - [x] Ilustraciones de Sudamérica, el mundo y el espacio: El Continental, contenedor (mapa), traje espacial, alienígena, sublimadora interplanetaria y planta industrial grande (isométricas). La cara del gerente de filial se sumó en la v0.41.
 - [x] Inicio de sesión con email y contraseña (v0.41).
-- [ ] Modo online: cantidad de jugadores, duración de la partida.
+- [x] Modo online: salas de hasta 5 jugadores, cada uno a su ritmo, mismo mercado, tope de 15 años (1, v0.42).
+- [ ] Modo online, segunda etapa: competencia directa entre jugadores.
 
 ---
 
@@ -1020,6 +1027,6 @@ Eventos esporádicos de gastos inoportunos y ganancias oportunas que, **sumados,
 5. Agregar modo online.
 6. Arte y gráficos.
 
-**Estado del juego publicado (v0.40): el juego completo.** Se juega de la ciudad al espacio: Sudamérica (filiales, Niko y Ardidos, exclusividades, dólar, aduana, licitaciones de primera, planta grande), el mundo (8 sucursales en 3 niveles con el socio, equipamiento, producto regional, eventos) y la misión espacial (sublimadora interplanetaria, 1.500 trajes, pruebas, dos finales). La simulación completa (`tests/final.js`) llega al final en unas 470 semanas (unos 9 años de juego). Pendiente: modo online. **v0.41:** inicio de sesión con email, tres tercerizadoras, seis rasgos nuevos de encargados y la cara del gerente de filial.
+**Estado del juego publicado (v0.40): el juego completo.** Se juega de la ciudad al espacio: Sudamérica (filiales, Niko y Ardidos, exclusividades, dólar, aduana, licitaciones de primera, planta grande), el mundo (8 sucursales en 3 niveles con el socio, equipamiento, producto regional, eventos) y la misión espacial (sublimadora interplanetaria, 1.500 trajes, pruebas, dos finales). La simulación completa (`tests/final.js`) llega al final en unas 470 semanas (unos 9 años de juego). Pendiente: la competencia directa del modo online y el dominio propio. **v0.42:** modo online (salas de hasta 5, a su ritmo, 15 años). **v0.41:** inicio de sesión con email, tres tercerizadoras, seis rasgos nuevos de encargados y la cara del gerente de filial.
 
 **Estado del juego publicado (v0.20):** se juegan la ciudad, la provincia y **el país**. Al arrancar elegís provincia y municipio. En el país: locales por provincia con encargados (aprendiz, junior, senior y diez rasgos), alquileres según la población, pedidos a 2 semanas con traslado (avión, flete o un amigo con auto, y pérdidas en el camino), reputación por local y promedio nacional, Lelo gerente comercial, publicidad de marca, Topa (99 a los 2 años y 4 meses, 100 a los 2 años y medio), cuatro marcas que atacan locales con sus defensas, InfoArg, eventos de marca con impulso, ofertas esporádicas, clubes de barrio y empresas con tope de 3 por semana, licitaciones de segunda con requisitos rotativos y especiales, Niko y Ardidos, estaciones de costura y bordado, costureros, bordadores, Recursos Humanos, galpón y planta industrial pequeña, la S.A. y perder el país (vuelve Traicio). **Simulación (v0.20, 40 partidas por modo):** aprovechando los eventos de marca, el país se gana en ~85 semanas (80-90); sin aprovecharlos, Topa gana siempre (a las 130 semanas el jugador va por 85 de reputación). Lo siguiente es Sudamérica.
