@@ -1947,7 +1947,8 @@ function pantallaAnimacion(sem) {
       <div class="paso-semana">Publicidad en marcha · ${sem.horasRedes} h</div>
     </div>
     <div class="dias">${sem.dias.map((d, i) => `<span class="dia" data-dia="${i}">${d.nombre}</span>`).join('')}</div>
-    ${dm ? `<div class="tarjeta mapa-semana"><p class="mapa-caption" id="mapaCaption"><strong>Domingo</strong><span>descanso</span></p>${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div>` : `<div class="tarjeta taller-semana">${escenaTaller(e, { enPais: false, momento: 0, vivo: 'tallerVivo' })}</div>`}
+    ${dm ? `<div class="tarjeta mapa-semana"><p class="mapa-caption" id="mapaCaption"><strong>Domingo</strong><span>descanso</span></p>
+      <div class="pais-doble"><div class="pd-mapa">${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div><div class="pd-taller">${escenaTaller(e, { enPais: true, momento: 0, vivo: 'tallerVivo', activas: new Set(maquinasDeLaEscena(e, { fantasmas: false }).filter((m) => e.maquinas[m])) })}</div></div></div>` : `<div class="tarjeta taller-semana">${escenaTaller(e, { enPais: false, momento: 0, vivo: 'tallerVivo' })}</div>`}
     <div class="tarjeta"><ul class="feed" id="feed"></ul></div>
     <div class="barra-inferior"><div class="contenido">
       <button class="boton secundario" id="saltar">Saltar</button>
@@ -1956,7 +1957,7 @@ function pantallaAnimacion(sem) {
   const feed = document.getElementById('feed');
   const caption = document.getElementById('mapaCaption');
   if (dm) animMapa = animadorMapa(app.querySelector('.mapa-anim'), dm);
-  else animTaller = animadorTaller(document.getElementById('tallerVivo'), e);
+  animTaller = animadorTaller(document.getElementById('tallerVivo'), e, { pais: !!dm });
   const textoDia = (i) => {
     const d = dm.dias[i];
     if (!d.region) return `<strong>${DIAS_LARGOS[i]}</strong><span>descanso</span>`;
@@ -1999,6 +2000,12 @@ function pantallaAnimacion(sem) {
       marcarDia(i);
       if (dm) { caption.innerHTML = textoDia(i); animMapa?.dia(i); }
       animTaller?.dia(i);
+      // v0.45: en el país, el taller también se mueve: sale el envío del día y llegan los sobres de los locales
+      if (dm) {
+        const dd = dm.dias[i];
+        if (dd.viaje) animTaller?.viaje(dd.viaje.transporte, dd.viaje.paradas.some((x) => x.problema));
+        dd.sobres.forEach((_, k) => temporizadores.push(setTimeout(() => animTaller?.sobre(), 250 + k * 220)));
+      }
       const titulo = document.createElement('li');
       titulo.className = 'titulo-dia';
       titulo.textContent = DIAS_LARGOS[i];

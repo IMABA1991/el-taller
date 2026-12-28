@@ -1,8 +1,8 @@
-// Service worker de El Taller (v0.44): permite instalar el juego en el celular y que abra rápido.
+// Service worker de El Taller (v0.45): permite instalar el juego en el celular y que abra rápido.
 // - Código y pantallas (html, js, css): primero la red, así siempre llega la última versión; sin conexión, la copia guardada.
 // - Imágenes: primero la copia guardada (no cambian seguido) y se actualiza por detrás.
 // - Firebase y todo lo que no es de este sitio: no se toca.
-const VERSION = 'el-taller-v0.44';
+const VERSION = 'el-taller-v0.45';
 const BASE = [
   './', 'index.html', 'manifest.webmanifest', 'css/tema.css', 'css/style.css',
   'js/arte.js', 'js/compartir.js', 'js/data.js', 'js/efectos.js', 'js/engine.js', 'js/escena.js', 'js/main.js', 'js/mapa-datos.js', 'js/mapa-mundo-datos.js', 'js/mapa.js', 'js/mundo.js', 'js/musica.js', 'js/nube.js', 'js/storage.js', 'js/vivo.js',

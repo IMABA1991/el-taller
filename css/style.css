@@ -427,3 +427,9 @@ button.chico.enlace { border: none; background: none; text-decoration: underline
 .centrado { text-align: center; }
 .tarjeta.taller-semana .escena { max-height: 36vh; width: auto; max-width: 100%; margin: 0 auto; }
 .escena .esc-cliente.propio { filter: none; }
+/* v0.45: en el país, el mapa y el taller van lado a lado (el mapa es alto y angosto; el taller, ancho) */
+.pais-doble { display: flex; align-items: center; gap: 6px; }
+.pais-doble .pd-mapa { flex: 0 0 36%; min-width: 0; }
+.pais-doble .pd-taller { flex: 1 1 auto; min-width: 0; }
+.pais-doble .pd-mapa svg, .pais-doble .pd-taller svg { width: 100%; height: auto; max-height: 40vh; }
+@media (min-width: 700px) { .pais-doble .pd-mapa { flex-basis: 32%; } }

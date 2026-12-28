@@ -26,7 +26,11 @@ function caminar(nodo, puntos, ms, origen = puntos[0]) {
   }
 }
 
-export function animadorTaller(svg, e) {
+// Vehículos del traslado (país): el avión no entra al taller; lo lleva un flete hasta el aeropuerto.
+const VEHICULOS = { flete: ['mapa-camion', 400, 248], amigo: ['mapa-auto', 400, 208], avion: ['mapa-camion', 400, 248] };
+
+// pais: en el país el taller no vende al público, así que no entran clientes: llegan sobres de los locales y salen los envíos.
+export function animadorTaller(svg, e, { pais = false } = {}) {
   if (!svg) return null;
   const capa = svg.querySelector('[data-capa]');
   const luzRect = svg.querySelector('.esc-luz');
@@ -81,7 +85,52 @@ export function animadorTaller(svg, e) {
     setTimeout(() => r.remove(), 700);
   };
 
+  // País: el vehículo del traslado estaciona adelante (en la vereda, abajo a la izquierda), se carga y sale.
+  const viaje = (transporte = 'flete', aviso = false) => {
+    if (parado || quieto()) return;
+    const [nombre, w0, h0] = VEHICULOS[transporte] || VEHICULOS.flete;
+    const ancho = 170;
+    const alto = (ancho * h0) / w0;
+    const [xp, yp] = [118, pos.alto - 34]; // dónde estaciona (el centro de abajo)
+    const g = el('g');
+    g.appendChild(el('image', { href: `assets/img/${nombre}.webp`, x: (xp - ancho / 2).toFixed(1), y: (yp - alto).toFixed(1), width: ancho, height: alto.toFixed(1) }));
+    if (transporte === 'avion') g.appendChild(el('text', { x: xp + 40, y: (yp - alto - 6).toFixed(1), 'font-size': 30, 'text-anchor': 'middle' }, '✈️'));
+    capa.appendChild(g);
+    caminar(g, [[-260, yp], [xp, yp]], 700, [xp, yp]).then(() => {
+      if (parado) return;
+      // Las cajas vuelan del depósito al vehículo
+      const [xc, yc] = pos.cajas;
+      for (let k = 0; k < 3; k++) {
+        setTimeout(() => {
+          if (parado) return;
+          const c = el('text', { x: xc, y: yc - 60, 'font-size': 34, 'text-anchor': 'middle' }, '📦');
+          capa.appendChild(c);
+          caminar(c, [[xc, yc - 60], [(xc + xp) / 2, Math.min(yc, yp) - 160], [xp, yp - alto / 2]], 520, [xc, yc - 60]).then(() => c.remove());
+        }, k * 170);
+      }
+      setTimeout(() => {
+        if (parado) return;
+        if (aviso) subir(xp, yp - alto - 10, '⚠️', 30);
+        caminar(g, [[xp, yp], [-300, yp]], 750, [xp, yp]).then(() => g.remove());
+      }, 3 * 170 + 520);
+    });
+  };
+
+  // País: un sobre con los pedidos de un local entra por la izquierda y vuela a la PC
+  const sobre = () => {
+    if (parado || quieto()) return;
+    const [px, py] = pos.pc;
+    const s = el('image', { href: 'assets/img/mapa-sobre.webp', x: -20, y: pos.alto * 0.42, width: 44, height: 31 });
+    capa.appendChild(s);
+    caminar(s, [[0, pos.alto * 0.42], [pos.ancho * 0.35, pos.alto * 0.18], [px - 22, py - 120]], 1000, [0, pos.alto * 0.42]).then(() => {
+      s.remove();
+      subir(px, py - 110, '📩', 28);
+    });
+  };
+
   return {
+    viaje,
+    sobre,
     // Arranca un día: cambia la luz (y a veces el clima) de mañana a tarde
     dia(i) {
       if (parado) return;
@@ -95,7 +144,9 @@ export function animadorTaller(svg, e) {
       if (parado || !item) return;
       const t = item.texto || '';
       const [px, py] = pos.pc;
-      if (item.tipo === 'pedido') {
+      if (item.tipo === 'pedido' && pais) {
+        // En el país los pedidos llegan como sobres (ver sobre()); acá no entra nadie
+      } else if (item.tipo === 'pedido') {
         const n = Math.min(3, Math.max(1, Math.round((t.match(/\d+/g) || []).length / 2)));
         for (let k = 0; k < n; k++) setTimeout(() => cliente(false), k * 350);
       } else if (/Lelo|cancel/i.test(t) && item.tipo === 'mala') {
