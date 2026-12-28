@@ -37,7 +37,9 @@ import {
 import { imagen } from './arte.js';
 import { sonido, sonidoDeEvento, alternarSonido, sonidoActivo, flotar, contar } from './efectos.js';
 import { alternarMusica, musicaActiva, musicaPara, jingle } from './musica.js';
-import { escenaTaller, maquinasDeLaEscena } from './escena.js';
+import { escenaTaller, maquinasDeLaEscena, lugarDe } from './escena.js';
+import { animadorTaller } from './vivo.js';
+import { tarjetaCompartir, compartirImagen, URL_JUEGO } from './compartir.js';
 import { mapaPais, leyendaMapa, datosMapaSemana, animadorMapa, duracionDiaMapa, mapaSudamerica, mapaMundo } from './mapa.js';
 
 const app = document.getElementById('app');
@@ -96,6 +98,34 @@ const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Vier
 
 // ---------- Utilidades ----------
 const plata = (n) => `${n < 0 ? '−' : ''}$${fmt(Math.abs(n))}`;
+
+// ---------- Instalar como app (v0.44) ----------
+// En Android (Chrome) el navegador avisa que se puede instalar; en iPhone se explica cómo hacerlo desde Safari.
+let pedidoInstalar = null;
+window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); pedidoInstalar = ev; if (pantallaActual === 'inicio') pantallaInicio(); });
+window.addEventListener('appinstalled', () => { pedidoInstalar = null; });
+const yaInstalada = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function botonInstalar() {
+  if (yaInstalada()) return '';
+  if (pedidoInstalar || esIOS()) return '<button type="button" class="chico" id="instalar">📲 Instalar en el celular</button>';
+  return '';
+}
+function conectarInstalar(alTerminar) {
+  const b = document.getElementById('instalar');
+  if (!b) return;
+  b.onclick = async () => {
+    if (pedidoInstalar) {
+      pedidoInstalar.prompt();
+      try { await pedidoInstalar.userChoice; } catch { /* sin respuesta */ }
+      pedidoInstalar = null;
+      alTerminar?.();
+      return;
+    }
+    const aviso = document.getElementById('invitarAviso');
+    if (aviso) aviso.innerHTML = 'En el iPhone: abrí el juego en <strong>Safari</strong>, tocá <strong>Compartir</strong> (el cuadrado con la flecha) y elegí <strong>Agregar a inicio</strong>.';
+  };
+}
 const pct = (v) => `${Math.max(0, Math.min(100, v))}%`;
 
 function planPublicidad() {
@@ -643,7 +673,8 @@ function pantallaInicio() {
     ${avisoNube ? `<div class="tarjeta tio"><p>${avisoNube}</p></div>` : ''}
     <button class="boton secundario" id="jugarOnline" ${esperando ? 'disabled' : ''}>🌐 Jugar online</button>
     <button class="boton secundario" id="verRanking" ${esperando ? 'disabled' : ''}>🏆 Ranking</button>
-    <div class="alterna" style="justify-content:center;margin:6px 0"><button type="button" class="chico" id="musicaInicio">🎵 Música: ${musicaActiva() ? 'sí' : 'no'}</button></div>
+    <div class="alterna" style="justify-content:center;margin:6px 0"><button type="button" class="chico" id="musicaInicio">🎵 Música: ${musicaActiva() ? 'sí' : 'no'}</button><button type="button" class="chico" id="invitar">📤 Invitar a un amigo</button>${botonInstalar()}</div>
+    <p class="suave centrado" id="invitarAviso"></p>
     ${bloqueCuenta()}
   `;
   avisoNube = '';
@@ -651,6 +682,11 @@ function pantallaInicio() {
   document.getElementById('verRanking').onclick = () => pantallaRanking(() => pantallaInicio());
   document.getElementById('jugarOnline').onclick = () => pantallaOnline();
   document.getElementById('musicaInicio').onclick = () => { alternarMusica(); pantallaInicio(); };
+  document.getElementById('invitar').onclick = async () => {
+    const r = await compartirImagen(null, 'Estoy jugando a El Taller: arrancás con una máquina de tazas y un préstamo del tío, y tenés que ganarle a tu primo Lelo. ¿Te animás?');
+    document.getElementById('invitarAviso').textContent = r;
+  };
+  conectarInstalar(() => pantallaInicio());
   document.getElementById('nueva').onclick = () => {
     if (guardada && !confirmarReinicio) {
       confirmarReinicio = true;
@@ -879,7 +915,7 @@ function armarConEscena(e, partes, { pantalla, porDefecto = 'pc', fantasmas = fa
   }
   const lista = vista === 'lista';
   const tarjetaEscena = `<div class="tarjeta">
-      ${escenaTaller(e, { zona: lista ? null : zonaActiva, alertas: lista ? new Set() : alertas, fantasmas: fantasmas && !lista, enPais: enPais(e), interactiva: !lista, contratar: empleadosContratados(e) < cupoEquipo(e) || !e.equipo.empleados.length })}
+      ${escenaTaller(e, { zona: lista ? null : zonaActiva, alertas: lista ? new Set() : alertas, fantasmas: fantasmas && !lista, enPais: enPais(e), interactiva: !lista, contratar: empleadosContratados(e) < cupoEquipo(e) || !e.equipo.empleados.length, ...vivoDeLaEscena(e, pantalla) })}
       ${lista ? '' : `<p class="panel-titulo">${zonaActiva === 'vos' && e.genero === 'mujer' ? '🙋‍♀️' : datosZona(zonaActiva).icono} ${datosZona(zonaActiva).nombre}${!e.maquinas[zonaActiva] && MAQUINAS[zonaActiva] ? ' (para comprar)' : ''}<span class="suave" style="font-weight:400;font-size:.85rem">Tocá otra cosa del taller para ver lo suyo.</span></p>`}
       <div class="vista-lista"><button type="button" class="chico" id="vistaBoton">${lista ? '🏠 Ver el taller' : '☰ Ver todo en lista'}</button></div>
     </div>`;
@@ -889,6 +925,17 @@ function armarConEscena(e, partes, { pantalla, porDefecto = 'pc', fantasmas = fa
   const delPanel = partes.filter((x) => x.zona === zonaActiva && !x.soloLista).map((x) => x.html).join('');
   const d = datosZona(zonaActiva);
   return `${arriba}${tarjetaEscena}${delPanel || `<div class="tarjeta panel-zona"><p class="suave">${d.icono} ${d.nombre}: esta vez no hay nada para hacer acá.</p></div>`}${abajo}`;
+}
+
+// v0.44: lo que hace "vivo" al taller: la hora (domingo a la mañana, sábado a la tarde), las máquinas que producen y los clientes en la puerta
+function vivoDeLaEscena(e, pantalla) {
+  const sabado = String(pantalla).startsWith('s') && e.semanaEnCurso;
+  const activas = new Set();
+  if (sabado && plan?.producir) {
+    for (const [id, n] of Object.entries(plan.producir)) if (n > 0 && PRODUCTOS[id]?.maquina) activas.add(PRODUCTOS[id].maquina);
+  }
+  const clientes = sabado && !enPais(e) ? Math.ceil((e.semanaEnCurso.pedidos || []).filter((p) => !p.rechazado).length / 4) : 0;
+  return { momento: sabado ? 'sabado' : 'domingo', activas, clientes };
 }
 
 function conectarEscena() {
@@ -1882,7 +1929,10 @@ function frenarAnimacion() {
   temporizadores = [];
   animMapa?.parar();
   animMapa = null;
+  animTaller?.frenar();
+  animTaller = null;
 }
+let animTaller = null; // v0.44: el taller en vivo durante la semana animada (ciudad y provincia)
 
 function pantallaAnimacion(sem) {
   frenarAnimacion();
@@ -1897,7 +1947,7 @@ function pantallaAnimacion(sem) {
       <div class="paso-semana">Publicidad en marcha · ${sem.horasRedes} h</div>
     </div>
     <div class="dias">${sem.dias.map((d, i) => `<span class="dia" data-dia="${i}">${d.nombre}</span>`).join('')}</div>
-    ${dm ? `<div class="tarjeta mapa-semana"><p class="mapa-caption" id="mapaCaption"><strong>Domingo</strong><span>descanso</span></p>${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div>` : ''}
+    ${dm ? `<div class="tarjeta mapa-semana"><p class="mapa-caption" id="mapaCaption"><strong>Domingo</strong><span>descanso</span></p>${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div>` : `<div class="tarjeta taller-semana">${escenaTaller(e, { enPais: false, momento: 0, vivo: 'tallerVivo' })}</div>`}
     <div class="tarjeta"><ul class="feed" id="feed"></ul></div>
     <div class="barra-inferior"><div class="contenido">
       <button class="boton secundario" id="saltar">Saltar</button>
@@ -1906,6 +1956,7 @@ function pantallaAnimacion(sem) {
   const feed = document.getElementById('feed');
   const caption = document.getElementById('mapaCaption');
   if (dm) animMapa = animadorMapa(app.querySelector('.mapa-anim'), dm);
+  else animTaller = animadorTaller(document.getElementById('tallerVivo'), e);
   const textoDia = (i) => {
     const d = dm.dias[i];
     if (!d.region) return `<strong>${DIAS_LARGOS[i]}</strong><span>descanso</span>`;
@@ -1918,7 +1969,7 @@ function pantallaAnimacion(sem) {
     el.classList.toggle('pasado', n < i);
   });
   const agregar = (item, conSonido = false) => {
-    if (conSonido) sonidoDeEvento(item.tipo);
+    if (conSonido) { sonidoDeEvento(item.tipo); animTaller?.evento(item); }
     const li = document.createElement('li');
     li.className = `nuevo ${item.tipo}`;
     li.textContent = item.texto;
@@ -1947,6 +1998,7 @@ function pantallaAnimacion(sem) {
     temporizadores.push(setTimeout(() => {
       marcarDia(i);
       if (dm) { caption.innerHTML = textoDia(i); animMapa?.dia(i); }
+      animTaller?.dia(i);
       const titulo = document.createElement('li');
       titulo.className = 'titulo-dia';
       titulo.textContent = DIAS_LARGOS[i];
@@ -2009,6 +2061,7 @@ function pantallaPedidos() {
           </div>
         </div>`;
       }).join('')}
+      ${lista.some((id) => faltanDe(id) > 0) ? `<button type="button" class="chico completar" data-completar="${lista.join(',')}">⚡ Producir lo que falta</button>` : ''}
       ${repartoTexto(e)}
       <p class="suave" style="margin-top:8px">Alguna puede salir mal en la prensa. Cuanta más experiencia tengas, menos errores vas a cometer: producir una de más te cubre.</p>
       <p class="suave">${enPais(e) ? 'Lo que te sobre queda en stock para la semana que viene. Pero no acumules mucho: lo guardado siempre se termina rompiendo.' : 'Lo que te sobre queda en stock para llevar a la feria del domingo. Pero no acumules mucho: lo guardado siempre se termina rompiendo.'}</p>
@@ -2124,6 +2177,15 @@ function pantallaPedidos() {
       refrescar();
     };
   });
+  app.querySelectorAll('[data-completar]').forEach((b) => {
+    b.onclick = () => {
+      const ids = b.dataset.completar.split(',');
+      let total = 0;
+      ids.forEach((id) => { const f = faltanDe(id); plan.producir[id] += f; total += f; });
+      if (total) for (let k = 0; k < Math.min(5, total); k++) setTimeout(() => animarProduccion(ids[k % ids.length], true), k * 110);
+      setTimeout(refrescar, total ? 650 : 0);
+    };
+  });
   app.querySelectorAll('[data-mas]').forEach((b) => mantenerApretado(b, b.dataset.mas, 1));
   app.querySelectorAll('[data-menos]').forEach((b) => mantenerApretado(b, b.dataset.menos, -1));
   app.querySelectorAll('[data-cant]').forEach((i) => {
@@ -2171,14 +2233,65 @@ function bloqueTransporte(e, sem) {
     </div>`;
 }
 
+// v0.44: al sumar producción, la máquina da un golpe, larga vapor y el producto vuela a las cajas.
+// Es solo para ver (y escuchar): no cambia nada del juego. Se limita para no llenar la pantalla al mantener apretado.
+let ultimoGolpe = 0;
+function animarProduccion(id, forzar = false) {
+  const ahora = performance.now();
+  if (!forzar && ahora - ultimoGolpe < 160) return;
+  ultimoGolpe = ahora;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { sonido('prensa'); return; }
+  const maq = PRODUCTOS[id]?.maquina;
+  const zonaMaq = maq && app.querySelector(`.escena [data-zona="${maq}"]`);
+  const cajas = app.querySelector('.escena [data-cajas]') || app.querySelector('.escena [data-zona="cajas"]');
+  const boton = app.querySelector(`[data-mas="${id}"]`);
+  const desde = (zonaMaq || boton)?.getBoundingClientRect();
+  sonido('prensa');
+  if (zonaMaq) {
+    zonaMaq.classList.remove('prensa');
+    void zonaMaq.getBoundingClientRect();
+    zonaMaq.classList.add('prensa');
+    setTimeout(() => zonaMaq.classList.remove('prensa'), 300);
+  }
+  if (!desde) return;
+  const x0 = desde.left + desde.width / 2;
+  const y0 = desde.top + desde.height * 0.3 + window.scrollY;
+  const soplo = document.createElement('span');
+  soplo.className = 'soplo';
+  soplo.textContent = '💨';
+  soplo.style.left = `${x0}px`;
+  soplo.style.top = `${y0}px`;
+  document.body.appendChild(soplo);
+  setTimeout(() => soplo.remove(), 750);
+  // El producto vuela hasta las cajas (o, si no se ven, sube y desaparece)
+  const hasta = cajas?.getBoundingClientRect();
+  const vuela = document.createElement('span');
+  vuela.className = 'vuela';
+  vuela.innerHTML = imagen(id, '');
+  vuela.style.left = `${x0}px`;
+  vuela.style.top = `${y0}px`;
+  document.body.appendChild(vuela);
+  const dx = hasta && hasta.width ? hasta.left + hasta.width / 2 - x0 : 0;
+  const dy = hasta && hasta.width ? hasta.top + hasta.height / 2 + window.scrollY - y0 : -70;
+  try {
+    vuela.animate([
+      { transform: 'translate(-50%, -50%) scale(.5)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 60}px)) scale(1.1)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.6)`, opacity: 0.2 },
+    ], { duration: 650, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => vuela.remove(), () => vuela.remove());
+  } catch { vuela.remove(); }
+}
+
 // Botón +/− que, si lo mantenés apretado, sigue sumando cada vez más rápido. La pantalla se actualiza al soltar.
 function mantenerApretado(boton, id, paso) {
   const campo = app.querySelector(`[data-cant="${id}"]`);
   let timer = null;
   let veces = 0;
   const mover = () => {
+    const antes = plan.producir[id];
     plan.producir[id] = Math.max(0, plan.producir[id] + paso);
     if (campo) campo.value = plan.producir[id];
+    if (paso > 0 && plan.producir[id] > antes) animarProduccion(id);
   };
   const seguir = () => {
     mover();
@@ -2356,7 +2469,9 @@ function pantallaLogro() {
       <input type="text" id="nombreTaller" maxlength="40" placeholder="Por ejemplo: Talleres Iván" value="${e.nombreTaller || ''}" style="width:100%;padding:10px;font-size:1rem;border-radius:10px;border:1px solid var(--borde)">
     </div>
     <button class="boton" id="seguir">Arrancar la provincia</button>
+    ${botonCompartir()}
   `;
+  conectarCompartir(LOGROS_TEXTO.mejorDeLaCiudad);
   document.getElementById('seguir').onclick = () => {
     const r = ponerNombreTaller(partida, document.getElementById('nombreTaller').value);
     if (!r.ok) { document.getElementById('nombreTaller').focus(); document.getElementById('nombreTaller').placeholder = r.motivo; return; }
@@ -2389,7 +2504,9 @@ function pantallaPaisArranque(r = null) {
       <p class="suave" id="arranqueError"></p>
     </div>
     <button class="boton" id="seguir">Arrancar el país</button>
+    ${r ? botonCompartir() : ''}
   `;
+  if (r) conectarCompartir(LOGROS_TEXTO.mejorDeLaProvincia);
   void r;
   const input = document.getElementById('nombreTaller');
   input.oninput = () => { document.getElementById('vistaSA').textContent = input.value.trim() || '…'; };
@@ -2406,10 +2523,45 @@ function pantallaPaisArranque(r = null) {
   };
 }
 
+// ---------- Compartir logros (v0.44) ----------
+// Un botón que arma la imagen del logro y la comparte (o la descarga en la computadora).
+function botonCompartir() {
+  return '<button class="boton secundario" id="compartirLogro">📤 Compartir el logro</button><p class="suave centrado" id="compartirAviso"></p>';
+}
+const LOGROS_TEXTO = {
+  mejorDeLaCiudad: '¡Le gané la ciudad a Lelo!', mejorDeLaProvincia: '¡El mejor taller de la provincia!', mejorDelPais: '¡La marca del país!',
+  mejorDeSudamerica: '¡La marca de Sudamérica!', mejorDelMundo: '¡La mejor marca del mundo!', mejorDelEspacio: '¡El mejor taller del espacio!',
+  reconquista: '¡Recuperé la ciudad!',
+};
+function conectarCompartir(titulo) {
+  const b = document.getElementById('compartirLogro');
+  if (!b) return;
+  const e = partida;
+  b.onclick = async () => {
+    b.disabled = true;
+    const aviso = document.getElementById('compartirAviso');
+    if (aviso) aviso.textContent = 'Armando la imagen…';
+    const c = e ? calendario(Math.max(1, e.semana - 1)) : null;
+    const tituloLimpio = String(titulo).replace(/<[^>]+>/g, '').trim();
+    const detalle = e ? `Semana ${Math.max(1, e.semana - 1)} (${c.nombreMes.toLowerCase()}${c.anio > 1 ? `, año ${c.anio}` : ''}) · ${e.totales?.vendidas ? `${fmt(e.totales.vendidas)} productos vendidos` : `${plata(e.plata)} en la caja`}` : '';
+    try {
+      const escena = e ? escenaTaller(e, { enPais: enPais(e), activas: new Set(maquinasDeLaEscena(e, { fantasmas: false }).filter((m) => e.maquinas[m])), momento: 'domingo' }) : null;
+      const blob = await tarjetaCompartir({ titulo: tituloLimpio, detalle, taller: e?.nombreTaller || '', lugar: lugarDe(e), escena });
+      const r = await compartirImagen(blob, `${tituloLimpio.replace(/\s*[🏆🌍]$/u, '')} en El Taller. ¿Me superás?`);
+      if (aviso) aviso.textContent = r;
+    } catch {
+      if (aviso) aviso.textContent = 'No se pudo armar la imagen en este navegador.';
+    }
+    b.disabled = false;
+  };
+}
+
 function pantallaHito(titulo, parrafos, boton = 'Seguir jugando') {
   window.scrollTo(0, 0);
-  app.innerHTML = `<h1>${titulo}</h1><div class="tarjeta">${parrafos.map((x) => `<p>${x}</p>`).join('')}</div><button class="boton" id="seguir">${boton}</button>`;
+  const festejo = /🏆|🌍|¡/.test(titulo) && !/😖/.test(titulo);
+  app.innerHTML = `<h1>${titulo}</h1><div class="tarjeta">${parrafos.map((x) => `<p>${x}</p>`).join('')}</div><button class="boton" id="seguir">${boton}</button>${festejo ? botonCompartir() : ''}`;
   document.getElementById('seguir').onclick = siguientePantalla;
+  if (festejo) conectarCompartir(titulo);
 }
 
 // Lo que se cuenta al arrancar Sudamérica (al ganar el país, o al continuar una partida que ya lo había ganado).
@@ -2435,7 +2587,7 @@ function pantallaFinalEspacio(gano) {
       <p>Empezaste con una máquina de tazas y un préstamo del tío. Terminaste en la semana ${e.semana - 1}, después de ${e.totales.vendidas.toLocaleString('es-AR')} productos vendidos.</p>
       <p>En las fiestas, el tío no dice nada: levanta la copa y llora. La abuela le cuenta a todo el centro de jubilados. Lelo pide un traje "para la foto". Chuchu pregunta si en el espacio hay trenes.</p>
     </div>
-    <button class="boton" id="otra">Empezar otra partida</button>` : `
+    <button class="boton" id="otra">Empezar otra partida</button>${botonCompartir()}` : `
     <div class="final-espacio">👽💥🌎</div>
     <h1>Fin de la humanidad 😬</h1>
     <div class="tarjeta">
@@ -2445,6 +2597,7 @@ function pantallaFinalEspacio(gano) {
     </div>
     <button class="boton" id="otra">Empezar de nuevo</button>`;
   finalConSala();
+  if (gano) conectarCompartir(e.genero === 'mujer' ? '¡La mejor del espacio!' : LOGROS_TEXTO.mejorDelEspacio);
 }
 
 // En una partida online no se empieza de nuevo: se ve la sala
@@ -2491,6 +2644,22 @@ function siguientePantalla() {
   else { window.scrollTo(0, 0); pantallaSemana(); }
 }
 
+// v0.44: mientras estás en el inicio, el navegador va bajando las imágenes del taller para que después aparezca de una
+function precargarImagenes() {
+  const g = cargar();
+  const lugar = lugarDe(g);
+  const maquinas = g ? Object.keys(g.maquinas || {}).filter((m) => g.maquinas[m]) : ['tazas'];
+  const nombres = [lugar, 'iso-pc', 'iso-celular', 'iso-corcho', 'iso-puerta', 'iso-cajas', 'iso-empleado', 'iso-empleada', 'iso-vos-hombre', 'iso-vos-mujer', 'iso-cliente-hombre', 'iso-cliente-mujer',
+    ...maquinas.map((m) => `iso-${m}`)];
+  const bajar = () => nombres.forEach((n) => { const im = new Image(); im.decoding = 'async'; im.src = `assets/iso/${n}.webp`; });
+  if ('requestIdleCallback' in window) requestIdleCallback(bajar, { timeout: 3000 }); else setTimeout(bajar, 1200);
+}
+
 // ---------- Arranque ----------
 pantallaInicio();
 iniciarNube();
+// v0.44: el juego se puede instalar y abre más rápido la segunda vez (ver sw.js)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+precargarImagenes();

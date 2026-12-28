@@ -128,6 +128,7 @@ Tamaño 512 × 512. Peso: menos de 60 KB. Todas a la misma escala (una persona m
 | `iso-vos-mujer.png` | Vos (mujer): joven con delantal y el pelo atado, de pie, trabajando. |
 | `iso-lelo.png` | Lelo de pie, con el celular. |
 | `iso-empleado.png`, `iso-empleada.png` | Un empleado y una empleada de pie, trabajando (delantal, gorra, guantes). Se repiten con colores distintos según el puesto. |
+| `iso-cliente-hombre.png`, `iso-cliente-mujer.png` | (v0.44) Clientes con ropa de calle: el hombre con una bolsa de papel, la mujer con un regalo. Entran y salen en la semana animada y esperan en la puerta el sábado. |
 | `iso-cajas.png` | Pila de cajas de cartón con mercadería. |
 | `iso-pc.png` | Escritorio chico con una computadora de escritorio encendida. |
 | `iso-celular.png` | Un celular apoyado de pie en un soporte, con la pantalla encendida (más grande que en la realidad, para que se pueda tocar). |
@@ -152,3 +153,5 @@ Piezas para el mapa de la etapa país (`assets/img/`, originales en `herramienta
 ## Cómo cambiar los colores
 
 Todos los colores están en `css/tema.css`, con un comentario en cada uno. Se pueden cambiar a mano o reemplazar el archivo entero por uno generado con otra herramienta, siempre que mantenga los mismos nombres de variables (`--fondo`, `--acento`, etc.).
+
+**v0.44: WebP.** El juego usa las versiones `.webp` de cada imagen (pesan menos de la mitad). Al cambiar un PNG, hay que volver a generar su WebP: `python3 -c "from PIL import Image; Image.open('assets/iso/X.png').save('assets/iso/X.webp', 'WEBP', quality=86)"`.

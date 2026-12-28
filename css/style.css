@@ -396,3 +396,34 @@ ol.ranking .valor { flex: none; font-variant-numeric: tabular-nums; }
 .form-email input { min-height: 44px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 10px; font-size: 1rem; }
 button.chico.enlace { border: none; background: none; text-decoration: underline; padding: 4px 0; justify-self: start; }
 .sonido-boton.apagado { opacity: 0.35; }
+
+/* ---------- Taller vivo (v0.44) ---------- */
+.escena .esc-lluvia line { stroke: #7f9cc7; stroke-width: 3; stroke-linecap: round; opacity: .7; animation: lluvia 1.1s linear infinite; }
+@keyframes lluvia { from { transform: translate(0, 0); } to { transform: translate(-30px, 260px); } }
+.escena .esc-cliente.c0 { filter: hue-rotate(-28deg) saturate(1.15); }
+.escena .esc-cliente.c1 { filter: hue-rotate(32deg) saturate(1.2); }
+.escena .esc-cliente.c2 { filter: sepia(.35) saturate(1.3) brightness(1.04); }
+.escena .esc-luz { transition: fill 1.2s ease, opacity 1.2s ease; }
+.escena .esc-clima text { transition: opacity .4s; }
+.escena .esc-vapor { transform-box: fill-box; }
+.escena.tiembla { animation: tiembla-fuerte .45s ease-in-out; }
+@keyframes tiembla-fuerte { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -2px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, -1px); } }
+.vivo-flash { animation: vivo-flash .6s ease-out forwards; }
+@keyframes vivo-flash { from { opacity: .45; } to { opacity: 0; } }
+.vivo-sube { animation: vivo-sube 1.4s ease-out forwards; }
+@keyframes vivo-sube { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; transform: translateY(-14px) scale(1.15); } 100% { opacity: 0; transform: translateY(-80px) scale(1); } }
+.vivo-globo { animation: vivo-globo 1.8s ease-out forwards; }
+@keyframes vivo-globo { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.tarjeta.taller-semana { padding: 8px; }
+.tarjeta.taller-semana .escena { border-radius: 8px; }
+/* Producción: el producto vuela de la máquina a las cajas */
+.vuela { position: absolute; z-index: 60; width: 34px; height: 34px; pointer-events: none; transform: translate(-50%, -50%); }
+.vuela img, .vuela span { width: 100%; height: 100%; object-fit: contain; font-size: 28px; line-height: 34px; display: block; text-align: center; }
+.soplo { position: absolute; z-index: 59; pointer-events: none; font-size: 26px; transform: translate(-50%, -50%); animation: soplo .7s ease-out forwards; }
+@keyframes soplo { from { opacity: .9; transform: translate(-50%, -50%) scale(.6); } to { opacity: 0; transform: translate(-50%, -140%) scale(1.4); } }
+.escena .zona.prensa image { animation: prensa-golpe .28s ease-in-out; transform-box: fill-box; transform-origin: bottom; }
+@keyframes prensa-golpe { 0%, 100% { transform: scale(1, 1); } 45% { transform: scale(1.04, .93); } }
+@media (prefers-reduced-motion: reduce) { .vuela, .soplo, .escena.tiembla, .vivo-sube, .vivo-flash { animation: none !important; display: none; } }
+.centrado { text-align: center; }
+.tarjeta.taller-semana .escena { max-height: 36vh; width: auto; max-width: 100%; margin: 0 auto; }
+.escena .esc-cliente.propio { filter: none; }

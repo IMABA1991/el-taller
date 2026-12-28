@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "El Taller",
+  "short_name": "El Taller",
+  "description": "Simulador de taller de sublimación con humor argentino: de una máquina de tazas a vestir clubes de primera, y más allá.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fa",
+  "theme_color": "#1f2a44",
+  "lang": "es-AR",
+  "categories": ["games", "simulation", "business"],
+  "icons": [
+    { "src": "assets/app/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icono-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

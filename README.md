@@ -27,6 +27,7 @@ Arrancás con un préstamo de tu tío y una máquina de tazas, competís con tu 
 - Gráficos y efectos: escena del taller que cambia con el lugar, las máquinas y el equipo (animada); mapa de Argentina con las provincias pintadas según la reputación de cada local y camiones en camino; la plata que salta cuando cambia, sonidos cortos (con botón para silenciar) y un resumen semanal más visual.
 - La partida se guarda en el navegador y, con cuenta (Google o email y contraseña, v0.41), también en la nube (Firebase), junto con el ranking.
 - **Música (v0.43):** un tema por etapa generado en código (cumbia, chacarera, rock nacional, ritmo latino, lounge y cumbia espacial), jingles y tensión cuando un rival está cerca; botón 🎵 aparte. `herramientas`: `renderizarTema()` en `js/musica.js` arma unos segundos de un tema para escucharlo sin jugar.
+- **Taller vivo (v0.44):** clima y luz según la estación y el día, cada empleado en su puesto, máquinas que trabajan con vapor, cajas que se apilan, clientes que entran y salen en la semana animada, producción con golpe de prensa y producto que vuela a las cajas, y **⚡ Producir lo que falta**. Compartir logros con una imagen armada en el navegador (`js/compartir.js`), instalable como app (`manifest.webmanifest`, `sw.js`), imágenes en WebP y etiquetas para buscadores y vista previa (`og-image.jpg`). Todo visual: no cambia el balance.
 - **Modo online (v0.42):** salas privadas de hasta 5 jugadores con código; cada uno juega a su ritmo con el mismo arranque, la misma inflación y el mismo dólar; tabla en vivo, noticias de los logros de los demás y tope de 15 años.
 - **v0.41:** inicio de sesión con email, tres tercerizadoras (Don Chicho, El Rulo y Ricotta Premium), seis rasgos nuevos de encargados y gerentes, y la cara del gerente de filial.
 
@@ -34,7 +35,7 @@ Arrancás con un préstamo de tu tío y una máquina de tazas, competís con tu 
 
 - `index.html`, `css/style.css`: pantallas, pensadas para celular.
 - `css/tema.css`: todos los colores y medidas del juego (para cambiar el estilo, se toca acá).
-- `js/escena.js` (taller), `js/mapa.js`, `js/mapa-datos.js` y `js/mapa-mundo-datos.js` (mapas de Argentina, Sudamérica y el mundo; contornos de Natural Earth, dominio público; el de Sudamérica y el mundo se genera con `herramientas/mapas-mundo.mjs`) y `js/efectos.js` (sonidos y números que saltan): todo dibujado en código, sin imágenes.
+- `js/escena.js` (taller, con clima y luz), `js/vivo.js` (el taller animado en la semana), `js/compartir.js` (imagen para compartir logros), `sw.js` y `manifest.webmanifest` (instalar como app), `js/mapa.js`, `js/mapa-datos.js` y `js/mapa-mundo-datos.js` (mapas de Argentina, Sudamérica y el mundo; contornos de Natural Earth, dominio público; el de Sudamérica y el mundo se genera con `herramientas/mapas-mundo.mjs`) y `js/efectos.js` (sonidos y números que saltan): todo dibujado en código, sin imágenes.
 - `js/arte.js` y `assets/img/`: imágenes del juego, con emoji de respaldo. La guía para generarlas está en `docs/ARTE.md`.
 - `js/data.js`: todos los números del juego (para balancear, se cambia acá).
 - `js/engine.js`: reglas del juego, sin pantalla. `js/mundo.js`: las etapas finales (Sudamérica, el mundo y el espacio).

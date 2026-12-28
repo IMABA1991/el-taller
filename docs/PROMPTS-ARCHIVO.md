@@ -246,3 +246,19 @@ Genial. Otra con el mismo estilo que las anteriores. Ilustración vectorial plan
 ```
 Perfecto. Ahora la versión mujer, con el mismo estilo y el mismo encuadre: una gerente de filial en el extranjero que se cree una ejecutiva internacional. Blazer un poco grande con hombreras, anteojos de sol en la cabeza, almohadita de avión colgada del cuello, un celular en cada mano hablando por los dos a la vez, tres relojes en la muñeca con horas distintas, una agenda llena de papelitos asomando del bolsillo y un termo con mate bajo el brazo. Cara de apurada canchera y sonrisa exagerada de vendedora. Fondo blanco liso, sin texto ni letras. Que dé risa.
 ```
+
+---
+
+## v0.44 · Clientes del taller (isométrico)
+
+Hechos en una conversación de Gemini (Iván, cuenta Plus). El primero salió en 3D tipo plastilina, así que se pidió el cambio de estilo y la mujer en la misma conversación. Recortados con `herramientas/recortar_iso.py` (fuentes en `herramientas/fuentes/iso-cliente-*.png`).
+
+**`iso-cliente-hombre`** (primer pedido + corrección):
+
+> Generá una imagen: ilustración isométrica a 30 grados, estilo maqueta de juguete con colores planos y cálidos, luz desde arriba a la izquierda, sombras suaves de un tono, contornos suaves, vista desde la esquina inferior izquierda. Un solo personaje de cuerpo entero, de pie, centrado y aislado sobre fondo blanco liso: un cliente joven argentino que entra a un taller de sublimación a buscar su pedido, con ropa de calle (campera de jean, remera, zapatillas) y una bolsa de compras de papel en la mano, sonriendo. Proporciones de muñequito de videojuego (cabeza un poco grande), cuerpo entero visible con los pies, sin sombra en el piso, sin texto ni letras.
+
+> Buenísimo, pero cambiale el estilo: tiene que ser ilustración 2D de caricatura plana, con contorno oscuro marcado y sombreado simple (estilo dibujo animado, no 3D ni plastilina), proporciones normales de adulto joven (no cabezón), de cuerpo entero visto un poco desde arriba en 3/4, mirando hacia la derecha. Misma ropa: campera de jean, remera clara, pantalón oscuro, zapatillas y bolsa de papel en la mano. Fondo blanco liso, sin sombra en el piso, sin texto.
+
+**`iso-cliente-mujer`** (en la misma conversación):
+
+> Perfecto. Ahora una clienta mujer joven en exactamente el mismo estilo, tamaño, encuadre y pose (cuerpo entero, 3/4 mirando a la derecha): pelo largo atado, campera roja o buzo bordó, jean, zapatillas, y una caja chica envuelta para regalo en las manos. Fondo blanco liso, sin sombra en el piso, sin texto.
