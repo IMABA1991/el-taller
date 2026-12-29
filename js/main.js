@@ -919,17 +919,47 @@ function armarConEscena(e, partes, { pantalla, porDefecto = 'pc', fantasmas = fa
   const lista = vista === 'lista';
   const tarjetaEscena = `<div class="tarjeta">
       ${(usaPixel(e, enPais(e)) ? escenaPixel : escenaTaller)(e, { zona: lista ? null : zonaActiva, alertas: lista ? new Set() : alertas, fantasmas: fantasmas && !lista, enPais: enPais(e), interactiva: !lista, contratar: empleadosContratados(e) < cupoEquipo(e) || !e.equipo.empleados.length, ...vivoDeLaEscena(e, pantalla) })}
-      ${lista ? '' : `<p class="panel-titulo">${zonaActiva === 'vos' && e.genero === 'mujer' ? '🙋‍♀️' : datosZona(zonaActiva).icono} ${datosZona(zonaActiva).nombre}${!e.maquinas[zonaActiva] && MAQUINAS[zonaActiva] ? ' (para comprar)' : ''}<span class="suave" style="font-weight:400;font-size:.85rem">Tocá otra cosa del taller para ver lo suyo.</span></p>`}
       <div class="vista-lista"><button type="button" class="chico" id="vistaBoton">${lista ? '🏠 Ver el taller' : '☰ Ver todo en lista'}</button></div>
     </div>`;
-  const arriba = partes.filter((x) => !x.zona && x.arriba).map((x) => x.html).join('');
+  const arribaHtml = partes.filter((x) => !x.zona && x.arriba).map((x) => x.html).join('');
+  const arriba = arribaHtml.trim() ? `<div class="dialogo-escena">${arribaHtml}</div>` : '';
   const abajo = partes.filter((x) => !x.zona && !x.arriba).map((x) => x.html).join('');
-  // v0.47: en horizontal la escena queda a la izquierda y el panel (pestañas, contenido y botón) a la derecha
+  // v0.48: la escena ocupa toda la pantalla acostada; el menú de lo que tocás se abre encima, del lado contrario
   const armar = (izq, der) => `<div class="juego"><div class="col-escena">${izq}<div class="avisos-escena" id="avisosEscena"></div></div><div class="col-panel">${cabecera}${der}</div></div>`;
-  if (lista) return armar(tarjetaEscena, `${arriba}${partes.filter((x) => x.zona && !x.soloEscena).map((x) => x.html).join('')}${abajo}`);
-  const delPanel = partes.filter((x) => x.zona === zonaActiva && !x.soloLista).map((x) => x.html).join('');
-  const d = datosZona(zonaActiva);
-  return armar(tarjetaEscena, `${pestanasZonas(e, conContenido, alertas)}${arriba}${delPanel || `<div class="tarjeta panel-zona"><p class="suave">${d.icono} ${d.nombre}: esta vez no hay nada para hacer acá.</p></div>`}${abajo}`);
+  if (lista) return armar(tarjetaEscena, `${arribaHtml}${partes.filter((x) => x.zona && !x.soloEscena).map((x) => x.html).join('')}${abajo}`);
+  let ventana = '';
+  if (zonaActiva) {
+    const delPanel = partes.filter((x) => x.zona === zonaActiva && !x.soloLista).map((x) => x.html).join('');
+    const d = datosZona(zonaActiva);
+    const icono = ICONO_MAQUINA[zonaActiva] || (zonaActiva === 'vos' && e.genero === 'mujer' ? '🙋‍♀️' : d.icono);
+    const nombre = MAQUINAS[zonaActiva] ? capitalizarTexto(MAQUINAS[zonaActiva].nombre) : d.nombre;
+    ventana = `<div class="ventana-zona lado-der" id="ventanaZona" data-de="${zonaActiva}">
+      <div class="ventana-titulo"><span>${icono} ${nombre}${!e.maquinas[zonaActiva] && MAQUINAS[zonaActiva] ? ' <small>(para comprar)</small>' : ''}</span><button type="button" class="ventana-cerrar" id="cerrarVentana" aria-label="Cerrar">✕</button></div>
+      <div class="ventana-cuerpo" id="ventanaCuerpo">${arribaHtml}${delPanel || `<div class="tarjeta panel-zona"><p class="suave">Esta vez no hay nada para hacer acá.</p></div>`}</div>
+    </div>`;
+  }
+  return armar(tarjetaEscena, `${pestanasZonas(e, conContenido, alertas)}${ventana ? '' : arriba}${ventana}${abajo}`);
+}
+
+const acostado = () => window.matchMedia('(orientation: landscape) and (min-width: 640px)').matches;
+
+// v0.48: el menú se abre del lado contrario a lo que tocaste (acostado: izquierda/derecha)
+function ubicarVentana() {
+  const v = document.getElementById('ventanaZona');
+  const juego = app.querySelector('.juego');
+  if (!v || !juego) return;
+  const obj = app.querySelector(`.col-escena [data-zona="${v.dataset.de}"]`);
+  let izquierda = true;
+  if (obj) { const r = obj.getBoundingClientRect(); izquierda = r.left + r.width / 2 < window.innerWidth / 2; }
+  v.classList.toggle('lado-der', izquierda);
+  v.classList.toggle('lado-izq', !izquierda);
+  juego.classList.toggle('ventana-der', izquierda);
+  juego.classList.toggle('ventana-izq', !izquierda);
+  // El menú ocupa lo que queda entre la plata (arriba) y el botón (abajo)
+  const enc = juego.querySelector('.col-panel > .encabezado');
+  const barra = juego.querySelector('.col-panel > .barra-inferior');
+  if (enc) juego.style.setProperty('--hud', `${enc.offsetHeight + 12}px`);
+  if (barra) juego.style.setProperty('--barra', `${barra.offsetHeight + 12}px`);
 }
 
 // v0.47: una pestaña por cada cosa del taller que tiene algo para hacer (además de tocar el dibujo)
@@ -979,10 +1009,13 @@ function conectarEscena() {
       zonaActiva = el.dataset.zona || el.dataset.irZona;
       sonido('click');
       refrescar();
-      const t = app.querySelector('.panel-titulo');
-      if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const t = document.getElementById('ventanaZona');
+      if (t && !acostado()) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
   });
+  ubicarVentana();
+  const cv = document.getElementById('cerrarVentana');
+  if (cv) cv.onclick = () => { zonaActiva = null; sonido('click'); refrescar(); };
   const vb = document.getElementById('vistaBoton');
   if (vb) vb.onclick = () => {
     vista = vista === 'lista' ? 'escena' : 'lista';
@@ -1985,12 +2018,16 @@ function pantallaAnimacion(sem) {
       <div class="pais-doble"><div class="pd-mapa">${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div><div class="pd-taller">${escenaTaller(e, { enPais: true, momento: 0, vivo: 'tallerVivo', activas: new Set(maquinasDeLaEscena(e, { fantasmas: false }).filter((m) => e.maquinas[m])) })}</div></div></div>` : pixel ? '<div class="tarjeta taller-semana px-semana" id="tallerPixel"></div>' : `<div class="tarjeta taller-semana">${escenaTaller(e, { enPais: false, momento: 0, vivo: 'tallerVivo' })}</div>`}
     <div class="avisos-escena" id="avisosEscena"></div></div><div class="col-panel">${cabeceraSemana}
     <div class="dias">${sem.dias.map((d, i) => `<span class="dia" data-dia="${i}">${d.nombre}</span>`).join('')}</div>
-    <div class="tarjeta"><ul class="feed" id="feed"></ul></div>
+    <button type="button" class="chico ver-feed" id="verFeed">📋 Lo que pasó</button>
+    <div class="tarjeta lista-feed"><div class="ventana-titulo"><span>📋 Lo que pasó</span><button type="button" class="ventana-cerrar" id="cerrarFeed" aria-label="Cerrar">✕</button></div><ul class="feed" id="feed"></ul></div>
     <div class="barra-inferior"><div class="contenido">
       <button class="boton secundario" id="saltar">Saltar</button>
     </div></div>
   </div></div>`;
   const feed = document.getElementById('feed');
+  const juegoSem = app.querySelector('.juego.semana');
+  document.getElementById('verFeed').onclick = () => juegoSem.classList.toggle('con-feed');
+  document.getElementById('cerrarFeed').onclick = () => juegoSem.classList.remove('con-feed');
   const caption = document.getElementById('mapaCaption');
   if (dm) animMapa = animadorMapa(app.querySelector('.mapa-anim'), dm);
   animTaller = pixel
@@ -2414,8 +2451,13 @@ function pantallaSemana() {
 
 function refrescar(arriba = false) {
   const y = window.scrollY;
+  // v0.48: el menú abierto no vuelve arriba al tocar algo adentro
+  const cuerpo = document.getElementById('ventanaCuerpo');
+  const deAntes = cuerpo ? { zona: document.getElementById('ventanaZona')?.dataset.de, y: cuerpo.scrollTop } : null;
   pantallaSemana();
   window.scrollTo(0, arriba ? 0 : y);
+  const nuevo = document.getElementById('ventanaCuerpo');
+  if (nuevo && deAntes && !arriba && document.getElementById('ventanaZona')?.dataset.de === deAntes.zona) nuevo.scrollTop = deAntes.y;
 }
 
 function terminarSemana() {

@@ -139,35 +139,81 @@ body { font-size: 22px; }
 .pestana.alerta::after { content: '!'; position: absolute; right: -6px; top: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--px-rojo); color: #fff; font-size: 14px; line-height: 16px; border: 2px solid #fff; }
 .avisos-escena { display: none; }
 
-/* Pantalla acostada (celular girado, tablet o compu): taller a la izquierda, siempre a la vista; menú a la derecha */
+/* Ventana del menú (parado: va debajo del taller como una tarjeta) */
+.ventana-zona { border: 3px solid var(--px-borde); border-radius: 8px; background: var(--fondo); margin: 0 0 10px; overflow: hidden; }
+.ventana-titulo { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--px-azul); color: #fff; padding: 4px 6px 4px 10px; font-size: 1.1rem; text-shadow: 1px 1px 0 var(--px-azul-o); }
+.ventana-titulo small { font-size: .8em; opacity: .85; }
+.ventana-cerrar { background: #fff; color: var(--px-tinta); border: 2px solid var(--px-borde); border-radius: 5px; font-family: inherit; font-size: 1rem; line-height: 1; padding: 4px 8px; cursor: pointer; text-shadow: none; }
+.ventana-cuerpo { padding: 8px 8px 0; }
+.ventana-cuerpo > .tarjeta { margin-bottom: 8px; }
+.ver-feed, .lista-feed .ventana-titulo { display: none; }
+
+/* Acostado (celular girado, tablet o compu): el taller ocupa toda la pantalla y el menú se abre encima, del lado contrario a lo que tocaste */
 @media (orientation: landscape) and (min-width: 640px) {
   #app:has(.juego) { max-width: none; padding: 0; margin: 0; }
-  .juego { display: grid; grid-template-columns: minmax(0, min(62vw, calc((100dvh - 16px) * 1.19 + 16px))) minmax(300px, 1fr); height: 100dvh; }
-  .col-escena { position: relative; height: 100dvh; overflow: hidden; padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; background: #2b2b3a; }
-  .col-escena > .tarjeta { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; position: relative; }
-  .col-escena .panel-titulo { display: none; }
-  .col-escena .vista-lista { position: absolute; left: 8px; bottom: 8px; z-index: 7; margin: 0; }
-  .col-escena .vista-lista .chico { font-size: 14px; padding: 2px 8px; }
-  .col-escena .escena.px { width: min(100%, calc((100dvh - 16px) * 240 / 202)); margin: 0 auto; }
-  .col-escena svg.escena { max-height: calc(100dvh - 16px); width: 100%; }
-  .col-panel { height: 100dvh; overflow-y: auto; padding: 8px 10px 0; box-sizing: border-box; display: flex; flex-direction: column; background: var(--fondo); }
-  .col-panel > * { flex-shrink: 0; }
-  .col-panel > .encabezado { position: static; margin-bottom: 8px; padding: 6px 10px; }
-  .col-panel > .encabezado .plata { font-size: 1.35rem; }
-  .col-panel > .encabezado .rep-cabecera { margin: 2px 0; }
-  .col-panel > .encabezado .fecha { display: inline; margin-right: 6px; }
-  .col-panel > .encabezado .paso-semana { display: inline-block; margin-top: 2px; }
-  .col-panel > .encabezado .fecha, .col-panel > .encabezado .rep-meta { font-size: .8rem; }
-  .col-panel .pestanas { position: sticky; top: -8px; z-index: 3; background: var(--fondo); padding-top: 6px; }
-  .col-panel .barra-inferior .boton { padding-top: 8px; padding-bottom: 8px; }
-  .col-panel .barra-inferior { position: sticky; bottom: 0; left: auto; right: auto; margin: auto -10px 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); z-index: 4; }
-  .col-panel .barra-inferior .contenido { max-width: none; }
-  /* La semana: el taller grande a la izquierda y los avisos encima; la lista completa a la derecha */
-  .juego.semana .col-escena > .tarjeta.taller-semana { display: flex; flex-direction: column; align-items: center; max-height: calc(100dvh - 16px); overflow-y: auto; }
+  body:has(.juego) { overflow: hidden; }
+  .juego { position: relative; height: 100dvh; overflow: hidden; background: #2b2b3a; }
+  .col-escena { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 4px; box-sizing: border-box; }
+  .col-escena > .tarjeta { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; position: relative; width: min(100%, calc((100dvh - 8px) * 240 / 202)); }
+  .col-escena .escena.px { width: 100%; max-height: none; margin: 0; }
+  .col-escena svg.escena { width: 100%; max-height: calc(100dvh - 8px); }
+  .col-escena .vista-lista { position: fixed; left: 6px; bottom: 6px; z-index: 9; margin: 0; }
+  .col-escena .vista-lista .chico { font-size: 14px; padding: 3px 8px; }
+  .col-panel { display: contents; }
+  .col-panel > .pestanas, .juego .dias { display: none; }
+
+  /* Sin menú abierto: el taller al medio, la plata arriba a la izquierda y el botón abajo a la derecha.
+     Con menú: el taller se corre al otro lado y la plata, el menú y el botón quedan juntos en una columna */
+  .juego { --lado: min(46vw, 440px); }
+  .juego.ventana-der .col-escena { justify-content: flex-start; }
+  .juego.ventana-izq .col-escena { justify-content: flex-end; }
+  .col-panel > .encabezado { position: fixed; top: 6px; left: 6px; z-index: 12; width: min(32vw, 250px); margin: 0; padding: 4px 8px 5px; box-sizing: border-box; }
+  .juego.ventana-der .col-panel > .encabezado { left: auto; right: 6px; width: var(--lado); }
+  .juego.ventana-izq .col-panel > .encabezado { width: var(--lado); }
+  .col-panel > .encabezado .fila.principal { min-height: 0; }
+  .col-panel > .encabezado .plata { font-size: 1.25rem; }
+  .col-panel > .encabezado .rep-cabecera { margin: 1px 0; }
+  .col-panel > .encabezado .rep-meta, .col-panel > .encabezado .fecha { display: none; }
+  .col-panel > .encabezado .paso-semana { display: none; }
+  .juego.semana .col-panel > .encabezado .paso-semana { display: inline-block; margin-top: 2px; font-size: .75rem; }
+  .col-panel > .encabezado .menu { z-index: 20; }
+
+  .col-panel > .barra-inferior { position: fixed; left: auto; right: 6px; bottom: 6px; width: var(--lado); padding: 5px 8px; border: 3px solid var(--px-borde); border-radius: 8px; z-index: 12; box-sizing: border-box; }
+  .juego.ventana-izq .col-panel > .barra-inferior { right: auto; left: 6px; }
+  .col-panel > .barra-inferior .contenido { max-width: none; }
+  .col-panel > .barra-inferior .contenido { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; }
+  .col-panel > .barra-inferior .contenido > .errores { grid-column: 1 / -1; }
+  .col-panel > .barra-inferior .resumen-plan { margin: 0; font-size: .78rem; flex-direction: column; gap: 0; }
+  .col-panel > .barra-inferior .barra { display: none; }
+  .col-panel > .barra-inferior .errores { max-height: 54px; overflow-y: auto; margin: 0 0 4px; font-size: .8rem; }
+  .col-panel > .barra-inferior .boton { padding-top: 6px; padding-bottom: 6px; }
+
+  /* El menú de lo que tocaste */
+  .ventana-zona { position: fixed; top: var(--hud, 78px); bottom: var(--barra, 70px); width: var(--lado); margin: 0; z-index: 11; display: flex; flex-direction: column; box-shadow: 0 4px 0 rgba(0,0,0,.35); animation: ventana-entra .18s ease-out; }
+  .ventana-zona.lado-der { right: 6px; }
+  .ventana-zona.lado-izq { left: 6px; }
+  .ventana-cuerpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .juego.ventana-der .col-escena .vista-lista { left: auto; right: calc(var(--lado) + 14px); }
+  .juego.ventana-izq .col-escena .vista-lista { left: auto; right: 6px; }
+
+  /* Lo que dice el tío o el aviso de lo que hiciste: caja de diálogo sobre el taller (con menú abierto, va arriba del menú) */
+  .dialogo-escena { position: fixed; left: 6px; bottom: 44px; width: min(36vw, 340px); max-height: 46dvh; overflow-y: auto; z-index: 10; }
+  .dialogo-escena > .tarjeta { margin: 0 0 6px; font-size: .9rem; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+
+  /* La semana: el taller entero, la lista se abre con un botón */
+  .juego.semana .col-escena > .tarjeta { width: min(100%, calc((100dvh - 8px) * 240 / 202)); max-height: calc(100dvh - 8px); overflow-y: auto; }
+  .juego.semana .col-escena > .tarjeta.mapa-semana { width: min(100%, calc((100dvh - 8px) * 1.9)); background: var(--tarjeta, #fff); border: 3px solid var(--px-borde); padding: 6px; box-sizing: border-box; }
   .juego.semana .px-resultado, .juego.semana .px-chips { width: 100%; }
-  .juego.semana .tarjeta.taller-semana .escena.px { width: min(100%, calc((100dvh - 16px) * 240 / 202)); }
-  .juego.semana .col-escena > .tarjeta.mapa-semana { margin: 0; max-height: calc(100dvh - 16px); overflow: hidden; background: var(--tarjeta, #fff); border: 3px solid var(--px-borde); padding: 6px; }
-  .avisos-escena { display: flex; flex-direction: column; gap: 6px; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(86%, 520px); z-index: 8; pointer-events: none; }
+  .juego.semana .col-panel > .barra-inferior { width: auto; padding: 4px; }
+  .juego.semana .col-panel > .encabezado { width: min(32vw, 250px); }
+  .juego.semana .col-panel > .barra-inferior .boton { padding: 6px 22px; }
+  .ver-feed { display: block; position: fixed; left: 6px; bottom: 6px; z-index: 12; font-size: 15px; }
+  .juego.semana .lista-feed { display: none; }
+  .juego.semana.con-feed .col-escena { justify-content: flex-start; }
+  .juego.semana.con-feed .lista-feed { display: flex; flex-direction: column; position: fixed; right: 6px; top: 6px; bottom: 60px; width: min(46vw, 440px); margin: 0; padding: 0; z-index: 11; overflow: hidden; }
+  .lista-feed .ventana-titulo { display: flex; }
+  .lista-feed .feed { flex: 1; overflow-y: auto; padding: 6px; margin: 0; }
+  .avisos-escena { display: flex; flex-direction: column; gap: 6px; position: fixed; left: 50%; top: 64px; transform: translateX(-50%); width: min(60vw, 520px); z-index: 8; pointer-events: none; }
   .aviso-escena { background: #fff; border: 3px solid var(--px-borde); border-radius: 8px; font-size: 18px; line-height: 1.15; padding: 4px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.25); animation: px-aparece-aviso .3s ease-out; transition: opacity .5s, transform .5s; text-align: center; }
   .aviso-escena.se-va { opacity: 0; transform: translateY(-10px); }
   .aviso-escena.desastre, .aviso-escena.mala { background: #ffe1e1; border-color: var(--px-rojo); }
@@ -175,6 +221,7 @@ body { font-size: 22px; }
   .aviso-escena.buena { background: #e3f6e3; border-color: #2e8b3e; }
   .aviso-escena.vida { background: #fff8e6; border-color: var(--px-amar-o); }
 }
+@keyframes ventana-entra { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes px-aparece-aviso { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* Celular parado: un aviso para girarlo (se puede seguir así) */
