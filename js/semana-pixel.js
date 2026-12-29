@@ -11,8 +11,8 @@ const pct = (v, t) => `${((v / t) * 100).toFixed(2)}%`;
 const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // Duración de cada día en la animación (ms): el día y la noche tienen que alcanzar a verse
-export const DIA_MIN = 3000;
-export const DIA_FERIA = 12500;
+export const DIA_MIN = 4500; // v0.47: 50% más lento, para que se vea amanecer y anochecer
+export const DIA_FERIA = 18500;
 
 export function animadorPixel(cont, e, sem, { alGuardar } = {}) {
   if (!cont) return null;

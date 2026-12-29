@@ -904,11 +904,12 @@ const ZONAS = {
   equipo: { icono: '👥', nombre: 'Equipo' },
 };
 const ORDEN_ZONAS = ['pc', 'celular', 'corcho', 'puerta', 'cajas', 'vos', 'equipo'];
+const ICONO_MAQUINA = { tazas: '☕', gorras: '🧢', plancha30: '👕', plancha1x1: '🎨', calandra: '🎽', costura: '🧵', bordado: '🪡', interplanetaria: '🚀' };
 const datosZona = (id) => ZONAS[id] || { icono: '⚙️', nombre: MAQUINAS[id]?.nombre || id };
 
 // partes: [{ zona, html, alerta, arriba, soloLista, soloEscena }]; zona null = se ve siempre.
 // pantalla: clave para saber si cambió (y volver a la zona por defecto).
-function armarConEscena(e, partes, { pantalla, porDefecto = 'pc', fantasmas = false, maquinasPrimero = false }) {
+function armarConEscena(e, partes, { pantalla, porDefecto = 'pc', fantasmas = false, maquinasPrimero = false, cabecera = '' }) {
   const conContenido = partes.filter((x) => x.zona && x.html && !x.soloLista);
   const alertas = new Set(conContenido.filter((x) => x.alerta).map((x) => x.zona));
   if (zonaDePantalla !== pantalla) {
@@ -923,10 +924,26 @@ function armarConEscena(e, partes, { pantalla, porDefecto = 'pc', fantasmas = fa
     </div>`;
   const arriba = partes.filter((x) => !x.zona && x.arriba).map((x) => x.html).join('');
   const abajo = partes.filter((x) => !x.zona && !x.arriba).map((x) => x.html).join('');
-  if (lista) return `${arriba}${tarjetaEscena}${partes.filter((x) => x.zona && !x.soloEscena).map((x) => x.html).join('')}${abajo}`;
+  // v0.47: en horizontal la escena queda a la izquierda y el panel (pestañas, contenido y botón) a la derecha
+  const armar = (izq, der) => `<div class="juego"><div class="col-escena">${izq}<div class="avisos-escena" id="avisosEscena"></div></div><div class="col-panel">${cabecera}${der}</div></div>`;
+  if (lista) return armar(tarjetaEscena, `${arriba}${partes.filter((x) => x.zona && !x.soloEscena).map((x) => x.html).join('')}${abajo}`);
   const delPanel = partes.filter((x) => x.zona === zonaActiva && !x.soloLista).map((x) => x.html).join('');
   const d = datosZona(zonaActiva);
-  return `${arriba}${tarjetaEscena}${delPanel || `<div class="tarjeta panel-zona"><p class="suave">${d.icono} ${d.nombre}: esta vez no hay nada para hacer acá.</p></div>`}${abajo}`;
+  return armar(tarjetaEscena, `${pestanasZonas(e, conContenido, alertas)}${arriba}${delPanel || `<div class="tarjeta panel-zona"><p class="suave">${d.icono} ${d.nombre}: esta vez no hay nada para hacer acá.</p></div>`}${abajo}`);
+}
+
+// v0.47: una pestaña por cada cosa del taller que tiene algo para hacer (además de tocar el dibujo)
+function pestanasZonas(e, conContenido, alertas) {
+  const zonas = [...new Set(conContenido.map((x) => x.zona))];
+  const orden = [...Object.keys(MAQUINAS), ...ORDEN_ZONAS];
+  zonas.sort((a, b) => orden.indexOf(a) - orden.indexOf(b));
+  if (zonas.length < 2) return '';
+  return `<div class="pestanas">${zonas.map((z) => {
+    const d = datosZona(z);
+    const nombre = MAQUINAS[z] ? capitalizarTexto(MAQUINAS[z].nombre.replace(/^Máquina de /, '')) : d.nombre;
+    const icono = ICONO_MAQUINA[z] || (z === 'vos' && e.genero === 'mujer' ? '🙋‍♀️' : d.icono);
+    return `<button type="button" class="pestana${z === zonaActiva ? ' elegida' : ''}${alertas.has(z) ? ' alerta' : ''}${e.maquinas[z] === false || (MAQUINAS[z] && !e.maquinas[z]) ? ' por-comprar' : ''}" data-ir-zona="${z}"><i>${icono}</i>${nombre}</button>`;
+  }).join('')}</div>`;
 }
 
 // v0.44: lo que hace "vivo" al taller: la hora (domingo a la mañana, sábado a la tarde), las máquinas que producen y los clientes en la puerta
@@ -939,6 +956,21 @@ function vivoDeLaEscena(e, pantalla) {
   const clientes = sabado && !enPais(e) ? Math.ceil((e.semanaEnCurso.pedidos || []).filter((p) => !p.rechazado).length / 4) : 0;
   if (usaPixel(e, enPais(e))) return { momento: sabado ? 'tarde' : 'dia', activas };
   return { momento: sabado ? 'sabado' : 'domingo', activas, clientes };
+}
+
+// v0.47: en horizontal, lo que pasa en la semana aparece como un cartelito corto sobre la escena (como mucho 3 a la vez)
+function avisoEnEscena(item) {
+  const caja = document.getElementById('avisosEscena');
+  if (!caja || !item?.texto || item.tipo === 'vacio') return;
+  // En la feria ya se ve todo en la plaza y en la tabla: sin carteles encima
+  if (/feria/i.test(item.texto) || document.querySelector('#tallerPixel .px-viaje, #tallerPixel .px-resultado, #tallerPixel img[src*="plaza-feria"]')) return;
+  const a = document.createElement('div');
+  a.className = `aviso-escena ${item.tipo || ''}`;
+  a.innerHTML = item.texto.length > 90 ? `${item.texto.slice(0, 88)}…` : item.texto;
+  caja.appendChild(a);
+  while (caja.children.length > 3) caja.firstElementChild.remove();
+  setTimeout(() => a.classList.add('se-va'), 3600);
+  setTimeout(() => a.remove(), 4200);
 }
 
 function conectarEscena() {
@@ -1885,8 +1917,7 @@ function pantallaPublicidad() {
   ];
 
   app.innerHTML = `
-    ${bloqueEncabezado(e, '<div class="paso-semana">Domingo · Publicidad</div>')}
-    ${armarConEscena(e, partes, { pantalla: `d${e.semana}`, porDefecto: 'pc', fantasmas: true })}
+    ${armarConEscena(e, partes, { pantalla: `d${e.semana}`, porDefecto: 'pc', fantasmas: true, cabecera: bloqueEncabezado(e, '<div class="paso-semana">Domingo · Publicidad</div>') })}
   `;
   aviso = null;
   conectarMenu();
@@ -1945,19 +1976,20 @@ function pantallaAnimacion(sem) {
   // País: de lunes a sábado sale un viaje por región y vuelven los sobres de pedidos; el domingo, descanso.
   const dm = enPais(e) && sem.transporte !== undefined ? datosMapaSemana(e, sem) : null;
   const pixel = !dm && usaPixel(e, enPais(e)); // v0.46: la ciudad en pixel art, con día y noche
-  app.innerHTML = `
-    <div class="encabezado">
+  const cabeceraSemana = `<div class="encabezado">
       <div class="fila"><span class="plata">${plata(e.plata)}</span><span class="fecha">Semana ${e.semana} · ${c.nombreMes}</span></div>
       <div class="paso-semana">Publicidad en marcha · ${sem.horasRedes} h</div>
-    </div>
-    <div class="dias">${sem.dias.map((d, i) => `<span class="dia" data-dia="${i}">${d.nombre}</span>`).join('')}</div>
+    </div>`;
+  app.innerHTML = `<div class="juego semana"><div class="col-escena">
     ${dm ? `<div class="tarjeta mapa-semana"><p class="mapa-caption" id="mapaCaption"><strong>Domingo</strong><span>descanso</span></p>
       <div class="pais-doble"><div class="pd-mapa">${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div><div class="pd-taller">${escenaTaller(e, { enPais: true, momento: 0, vivo: 'tallerVivo', activas: new Set(maquinasDeLaEscena(e, { fantasmas: false }).filter((m) => e.maquinas[m])) })}</div></div></div>` : pixel ? '<div class="tarjeta taller-semana px-semana" id="tallerPixel"></div>' : `<div class="tarjeta taller-semana">${escenaTaller(e, { enPais: false, momento: 0, vivo: 'tallerVivo' })}</div>`}
+    <div class="avisos-escena" id="avisosEscena"></div></div><div class="col-panel">${cabeceraSemana}
+    <div class="dias">${sem.dias.map((d, i) => `<span class="dia" data-dia="${i}">${d.nombre}</span>`).join('')}</div>
     <div class="tarjeta"><ul class="feed" id="feed"></ul></div>
     <div class="barra-inferior"><div class="contenido">
       <button class="boton secundario" id="saltar">Saltar</button>
     </div></div>
-  `;
+  </div></div>`;
   const feed = document.getElementById('feed');
   const caption = document.getElementById('mapaCaption');
   if (dm) animMapa = animadorMapa(app.querySelector('.mapa-anim'), dm);
@@ -1976,7 +2008,7 @@ function pantallaAnimacion(sem) {
     el.classList.toggle('pasado', n < i);
   });
   const agregar = (item, conSonido = false) => {
-    if (conSonido) { sonidoDeEvento(item.tipo); animTaller?.evento(item); }
+    if (conSonido) { sonidoDeEvento(item.tipo); animTaller?.evento(item); avisoEnEscena(item); }
     const li = document.createElement('li');
     li.className = `nuevo ${item.tipo}`;
     li.textContent = item.texto;
@@ -2007,7 +2039,7 @@ function pantallaAnimacion(sem) {
   sem.dias.forEach((d, i) => {
     const inicioDia = t;
     // v0.46: en pixel art cada día dura lo suficiente para ver amanecer, día, tarde y noche (y la feria el domingo)
-    const durPixel = pixel ? Math.max(650 + d.items.length * 450, i === 0 && sem.feria ? DIA_FERIA : DIA_MIN) : 0;
+    const durPixel = pixel ? Math.max(975 + d.items.length * 675, i === 0 && sem.feria ? DIA_FERIA : DIA_MIN) : 0;
     temporizadores.push(setTimeout(() => {
       marcarDia(i);
       if (dm) { caption.innerHTML = textoDia(i); animMapa?.dia(i); }
@@ -2026,13 +2058,13 @@ function pantallaAnimacion(sem) {
       if (vida) agregar({ texto: vida, tipo: 'vida' });
       else if (!d.items.length) agregar({ texto: 'Sin novedades.', tipo: 'vacio' });
     }, t));
-    t += 350;
-    const pasoItems = pixel && d.items.length ? Math.max(450, (durPixel - 650) / d.items.length) : 450;
+    t += 525;
+    const pasoItems = pixel && d.items.length ? Math.max(675, (durPixel - 975) / d.items.length) : 675; // v0.47: 50% más lento
     d.items.forEach((item) => {
       temporizadores.push(setTimeout(() => agregar(item, true), t));
       t += pasoItems;
     });
-    t += 300;
+    t += 450;
     if (pixel) t = Math.max(t, inicioDia + durPixel);
     if (dm) t = Math.max(t, inicioDia + duracionDiaMapa(dm.dias[i], dm.origen) + 200); // el día espera al vehículo
   });
@@ -2148,8 +2180,7 @@ function pantallaPedidos() {
   const conFaltantes = maqs.find((m) => productos.some((id) => PRODUCTOS[id].maquina === m && faltanDe(id) > 0));
 
   app.innerHTML = `
-    ${bloqueEncabezado(e, '<div class="paso-semana">Sábado · Pedidos y producción</div>')}
-    ${armarConEscena(e, partes, { pantalla: `s${e.semana}`, porDefecto: conFaltantes || 'pc', maquinasPrimero: true })}
+    ${armarConEscena(e, partes, { pantalla: `s${e.semana}`, porDefecto: conFaltantes || 'pc', maquinasPrimero: true, cabecera: bloqueEncabezado(e, '<div class="paso-semana">Sábado · Pedidos y producción</div>') })}
   `;
   aviso = null;
   conectarMenu();
@@ -2697,3 +2728,18 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 precargarImagenes();
+avisoGirar();
+
+// v0.47: en el celular parado, un aviso para girarlo (se juega más cómodo acostado). Se puede seguir así; aparece una vez por visita.
+function avisoGirar() {
+  try {
+    if (sessionStorage.getItem('elTaller.girar')) return;
+    const celular = window.matchMedia?.('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+    if (!celular || !window.matchMedia('(orientation: portrait)').matches) return;
+    const d = document.createElement('div');
+    d.className = 'girar';
+    d.innerHTML = '<div class="ico">📱</div><p>Girá el celular para jugar más cómodo</p><p class="suave" style="color:#dfe6ff">Así ves el taller y los menús a la vez.</p><button class="boton" type="button">Seguir así</button>';
+    d.querySelector('button').onclick = () => { sessionStorage.setItem('elTaller.girar', '1'); d.remove(); };
+    document.body.appendChild(d);
+  } catch { /* sin aviso */ }
+}

@@ -128,3 +128,65 @@ img.producto, .producto img, .prod-img img, .avatar.mini img { image-rendering: 
 .px-ventana .pedido .nombre { color: var(--px-azul); font-weight: 400; font-size: 1.1rem; }
 .px-ventana .pedido .detalle { color: var(--px-tinta); font-size: 1rem; }
 .px-maq.prensa img { animation: prensa-golpe .28s ease-in-out; transform-origin: bottom; }
+
+/* ---------- v0.47: letra más grande, pestañas y juego en horizontal ---------- */
+body { font-size: 22px; }
+.pestanas { display: flex; gap: 5px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 0 4px; scrollbar-width: thin; }
+.pestana { position: relative; flex: 1 0 auto; min-width: 62px; border: 3px solid var(--px-borde); border-radius: 6px; background: #fff; font-family: inherit; font-size: 15px; line-height: 1.05; padding: 4px 6px 3px; color: var(--px-tinta); box-shadow: 0 2px 0 var(--px-borde); cursor: pointer; }
+.pestana i { display: block; font-style: normal; font-size: 21px; line-height: 1.1; }
+.pestana.elegida { background: var(--px-amar); }
+.pestana.por-comprar { opacity: .6; }
+.pestana.alerta::after { content: '!'; position: absolute; right: -6px; top: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--px-rojo); color: #fff; font-size: 14px; line-height: 16px; border: 2px solid #fff; }
+.avisos-escena { display: none; }
+
+/* Pantalla acostada (celular girado, tablet o compu): taller a la izquierda, siempre a la vista; menú a la derecha */
+@media (orientation: landscape) and (min-width: 640px) {
+  #app:has(.juego) { max-width: none; padding: 0; margin: 0; }
+  .juego { display: grid; grid-template-columns: minmax(0, min(62vw, calc((100dvh - 16px) * 1.19 + 16px))) minmax(300px, 1fr); height: 100dvh; }
+  .col-escena { position: relative; height: 100dvh; overflow: hidden; padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; background: #2b2b3a; }
+  .col-escena > .tarjeta { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; position: relative; }
+  .col-escena .panel-titulo { display: none; }
+  .col-escena .vista-lista { position: absolute; left: 8px; bottom: 8px; z-index: 7; margin: 0; }
+  .col-escena .vista-lista .chico { font-size: 14px; padding: 2px 8px; }
+  .col-escena .escena.px { width: min(100%, calc((100dvh - 16px) * 240 / 202)); margin: 0 auto; }
+  .col-escena svg.escena { max-height: calc(100dvh - 16px); width: 100%; }
+  .col-panel { height: 100dvh; overflow-y: auto; padding: 8px 10px 0; box-sizing: border-box; display: flex; flex-direction: column; background: var(--fondo); }
+  .col-panel > * { flex-shrink: 0; }
+  .col-panel > .encabezado { position: static; margin-bottom: 8px; padding: 6px 10px; }
+  .col-panel > .encabezado .plata { font-size: 1.35rem; }
+  .col-panel > .encabezado .rep-cabecera { margin: 2px 0; }
+  .col-panel > .encabezado .fecha { display: inline; margin-right: 6px; }
+  .col-panel > .encabezado .paso-semana { display: inline-block; margin-top: 2px; }
+  .col-panel > .encabezado .fecha, .col-panel > .encabezado .rep-meta { font-size: .8rem; }
+  .col-panel .pestanas { position: sticky; top: -8px; z-index: 3; background: var(--fondo); padding-top: 6px; }
+  .col-panel .barra-inferior .boton { padding-top: 8px; padding-bottom: 8px; }
+  .col-panel .barra-inferior { position: sticky; bottom: 0; left: auto; right: auto; margin: auto -10px 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); z-index: 4; }
+  .col-panel .barra-inferior .contenido { max-width: none; }
+  /* La semana: el taller grande a la izquierda y los avisos encima; la lista completa a la derecha */
+  .juego.semana .col-escena > .tarjeta.taller-semana { display: flex; flex-direction: column; align-items: center; max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .juego.semana .px-resultado, .juego.semana .px-chips { width: 100%; }
+  .juego.semana .tarjeta.taller-semana .escena.px { width: min(100%, calc((100dvh - 16px) * 240 / 202)); }
+  .juego.semana .col-escena > .tarjeta.mapa-semana { margin: 0; max-height: calc(100dvh - 16px); overflow: hidden; background: var(--tarjeta, #fff); border: 3px solid var(--px-borde); padding: 6px; }
+  .avisos-escena { display: flex; flex-direction: column; gap: 6px; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(86%, 520px); z-index: 8; pointer-events: none; }
+  .aviso-escena { background: #fff; border: 3px solid var(--px-borde); border-radius: 8px; font-size: 18px; line-height: 1.15; padding: 4px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.25); animation: px-aparece-aviso .3s ease-out; transition: opacity .5s, transform .5s; text-align: center; }
+  .aviso-escena.se-va { opacity: 0; transform: translateY(-10px); }
+  .aviso-escena.desastre, .aviso-escena.mala { background: #ffe1e1; border-color: var(--px-rojo); }
+  .aviso-escena.oportunidad { background: #fff3c4; border-color: var(--px-amar-o); }
+  .aviso-escena.buena { background: #e3f6e3; border-color: #2e8b3e; }
+  .aviso-escena.vida { background: #fff8e6; border-color: var(--px-amar-o); }
+}
+@keyframes px-aparece-aviso { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Celular parado: un aviso para girarlo (se puede seguir así) */
+.girar { position: fixed; inset: 0; z-index: 50; background: #24409a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.girar .ico { font-size: 80px; animation: px-gira 2s ease-in-out infinite; }
+@keyframes px-gira { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+.girar p { font-size: 1.6rem; margin: 12px 0; }
+.girar .boton { max-width: 280px; background: #fff; color: var(--px-tinta); text-shadow: none; border-color: #fff; }
+@media (orientation: landscape) { .girar { display: none; } }
+/* Celular parado: la plata y la fecha arriba de todo, después el taller y el menú */
+@media not ((orientation: landscape) and (min-width: 640px)) {
+  .juego { display: flex; flex-direction: column; }
+  .juego > .col-panel { display: contents; }
+  .juego > .col-panel > .encabezado { order: -1; }
+}
