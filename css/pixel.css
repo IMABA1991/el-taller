@@ -1,0 +1,130 @@
+/* El Taller · estilo pixel art (v0.46)
+   Letra pixelada (Jersey 10, licencia libre OFL: assets/fuentes/OFL.txt), bordes gruesos oscuros,
+   barra azul, día en amarillo y cajas de diálogo como en los juegos de rol portátiles.
+   Se carga después de style.css: lo que está acá pisa el estilo anterior. */
+@font-face { font-family: 'Jersey 10'; src: url(../assets/fuentes/Jersey10.ttf) format('truetype'); font-display: swap; }
+
+:root {
+  --px-azul: #3a5fcd; --px-azul-o: #24409a; --px-amar: #ffd84a; --px-amar-o: #c9a227;
+  --px-rojo: #e05050; --px-tinta: #2b2b3a; --px-borde: #3a3a52; --px-papel: #f8f4ea; --px-celeste: #dff0ff;
+  --fondo: #ebe6dc; --texto: #2b2b3a; --principal: #2b2b3a; --acento: #3a5fcd;
+  --radio: 8px;
+}
+
+body { font-family: 'Jersey 10', system-ui, sans-serif; font-size: 20px; line-height: 1.22; letter-spacing: .2px; }
+h1 { font-size: 2.1rem; font-weight: 400; color: var(--px-azul); text-shadow: 2px 2px 0 #fff; }
+h2 { font-size: 1.45rem; font-weight: 400; }
+strong, b { font-weight: 400; color: var(--px-azul-o); }
+.suave { font-size: .95rem; }
+button, input, select, textarea { font-family: inherit; letter-spacing: inherit; }
+
+/* Tarjetas: borde grueso oscuro */
+.tarjeta { border: 3px solid var(--px-borde); border-radius: var(--radio); box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+.tarjeta[class*="sec-"] { border-color: var(--px-borde); }
+
+/* Encabezado: barra azul con la plata, y abajo el día en amarillo */
+.encabezado { background: var(--px-azul); border: 3px solid var(--px-azul-o); border-radius: var(--radio); text-shadow: 2px 2px 0 var(--px-azul-o); box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.encabezado .plata, .encabezado .fila.principal .plata { font-size: 1.9rem; font-weight: 400; }
+.encabezado .rep-num { font-weight: 400; color: var(--px-amar); }
+.encabezado .paso-semana, .encabezado .dia-lugar { display: inline-block; background: var(--px-amar); color: #4a3a10; text-shadow: none; border: 2px solid var(--px-amar-o); border-radius: 4px; padding: 0 8px; margin-top: 4px; }
+
+/* Botones */
+.boton { font-size: 1.35rem; font-weight: 400; border-radius: 6px; background: var(--px-azul); border: 3px solid var(--px-azul-o); text-shadow: 2px 2px 0 var(--px-azul-o); box-shadow: 0 3px 0 var(--px-azul-o); }
+.boton:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--px-azul-o); }
+.boton.secundario { background: #fff; color: var(--px-tinta); border: 3px solid var(--px-borde); text-shadow: none; box-shadow: 0 3px 0 var(--px-borde); }
+.boton.peligro { border: 3px solid var(--px-rojo); box-shadow: 0 3px 0 var(--px-rojo); text-shadow: none; }
+button.chico { border: 2px solid var(--px-borde); border-radius: 6px; font-size: 1.05rem; box-shadow: 0 2px 0 var(--px-borde); }
+.chico.activo { background: var(--px-celeste); color: var(--px-tinta); border-color: var(--px-azul); box-shadow: 0 2px 0 var(--px-azul); }
+.chico.activo::before { content: '▶ '; color: var(--px-rojo); }
+
+/* Días de la semana */
+.dia { border: 2px solid var(--px-borde); background: #fff; border-radius: 4px; font-weight: 400; font-size: 1.05rem; }
+.dia.pasado { background: #d8dce8; }
+.dia.activo { background: var(--px-azul); color: #fff; border-color: var(--px-azul-o); }
+.feed li { border: 2px solid var(--px-borde); border-radius: 4px; font-size: 1.05rem; background: #fff; }
+.feed li.titulo-dia { border: 0; font-weight: 400; font-size: 1.2rem; color: var(--px-azul); }
+.feed li.vacio { border: 0; }
+.feed li.oportunidad, .feed li.desastre { font-weight: 400; }
+
+/* Personajes: retrato cuadrado en pixel art y caja de diálogo con borde doble */
+.avatar { border-radius: 6px; border: 3px solid var(--px-borde); background: #bfe3ff; }
+.avatar img { image-rendering: pixelated; }
+.tarjeta.tio, .tarjeta.rumor { background: #fff; border: 3px solid var(--px-borde); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px var(--px-rojo), 0 3px 0 rgba(0,0,0,.12); padding: 14px 16px; position: relative; }
+.tarjeta.rumor { box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px var(--rumor-borde), 0 3px 0 rgba(0,0,0,.12); }
+.tarjeta.tio::after { content: '▼'; position: absolute; right: 12px; bottom: 4px; color: var(--px-rojo); font-size: .9rem; animation: px-parpadeo 1s steps(2) infinite; }
+@keyframes px-parpadeo { 50% { opacity: 0; } }
+img.producto, .producto img, .prod-img img, .avatar.mini img { image-rendering: pixelated; }
+
+/* ---------- El taller visto desde arriba ---------- */
+.escena.px { position: relative; display: block; width: 100%; aspect-ratio: 240 / 202; background-size: 100% 100%; image-rendering: pixelated; border-radius: 6px; overflow: hidden; border: 3px solid var(--px-borde); box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+.escena.px img { image-rendering: pixelated; display: block; pointer-events: none; }
+.px-fig, .px-maq { position: absolute; transform: translate(-50%, -100%); }
+.px-fig img { height: 100%; width: auto; }
+.px-maq img { width: 100%; height: auto; }
+.px-grupo, .px-zona { position: absolute; }
+.px-caja { position: absolute; transform: translate(-50%, -100%); }
+.px-caja img { width: 100%; height: auto; }
+.px-caja.vacia { opacity: .35; filter: grayscale(1); }
+.escena.px.interactiva [data-zona] { cursor: pointer; }
+.px-zona.elegida, .px-grupo.elegida { outline: 2px dashed var(--px-amar); outline-offset: 1px; border-radius: 3px; }
+.px-maq.elegida img, .px-fig.elegida img { filter: drop-shadow(0 0 2px var(--px-amar)) drop-shadow(0 0 2px var(--px-amar)); }
+.px-maq.fantasma img, .px-fig.fantasma img { filter: grayscale(1) opacity(.5); }
+.px-mas { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--px-borde); text-align: center; line-height: 18px; font-size: 18px; color: var(--px-tinta); }
+.px-mas.chico { width: 18px; height: 18px; line-height: 14px; font-size: 15px; top: 40%; }
+.px-maq.trabaja img { animation: px-trabaja .5s steps(2) infinite; }
+@keyframes px-trabaja { 50% { transform: translateY(-1px); } }
+.px-vapor { position: absolute; left: 30%; top: -6px; font-size: 14px; animation: px-vapor 1.6s ease-out infinite; }
+@keyframes px-vapor { from { opacity: .9; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
+.px-pj.respira img { animation: px-respira 1.6s steps(2) infinite; animation-delay: inherit; }
+@keyframes px-respira { 50% { transform: translateY(-1px); } }
+.px-flecha { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); color: var(--px-amar); font-size: 11px; text-shadow: 1px 1px 0 var(--px-borde); animation: px-salta .8s steps(2) infinite; }
+@keyframes px-salta { 50% { transform: translate(-50%, -2px); } }
+.px-globito { position: absolute; right: -10px; top: -8px; font-size: 13px; }
+.px-cel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.px-alerta { position: absolute; transform: translate(-50%, -50%); width: 17px; height: 17px; border-radius: 50%; background: var(--px-rojo); color: #fff; font-size: 14px; line-height: 15px; text-align: center; border: 2px solid #fff; z-index: 3; pointer-events: none; animation: px-late 1s steps(2) infinite; }
+@keyframes px-late { 50% { transform: translate(-50%, -50%) scale(1.15); } }
+.px-etiqueta { position: absolute; transform: translate(-50%, -100%); background: #fff; border: 2px solid var(--px-borde); border-radius: 4px; font-size: 12px; line-height: 13px; padding: 0 4px 1px; white-space: nowrap; pointer-events: none; z-index: 2; color: var(--px-tinta); }
+.px-etiqueta.elegida { background: var(--px-amar); }
+.px-luz { position: absolute; inset: 0; mix-blend-mode: multiply; pointer-events: none; transition: background 1s linear, opacity 1s linear; z-index: 4; }
+.px-noche-luz { position: absolute; inset: 0; pointer-events: none; z-index: 4; background: radial-gradient(circle at var(--luz-x, 76%) var(--luz-y, 47%), rgba(255, 228, 150, .45) 0, rgba(255, 228, 150, 0) 22%); mix-blend-mode: screen; transition: opacity 1s; }
+.px-noche-luz[hidden] { display: block; opacity: 0; }
+.px-capa { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.px-clima { position: absolute; right: 6px; top: 6px; z-index: 6; background: #fff; border: 2px solid var(--px-borde); border-radius: 4px; font-size: 14px; line-height: 16px; padding: 1px 6px; }
+.px-titulo-dia { position: absolute; left: 6px; top: 6px; z-index: 6; background: #fff; border: 2px solid var(--px-borde); border-radius: 4px; font-size: 14px; line-height: 16px; padding: 1px 6px; }
+/* Globos y cosas que aparecen en la semana */
+.px-globo { position: absolute; transform: translate(-50%, -100%); background: #fff; border: 2px solid var(--px-borde); border-radius: 6px; padding: 1px 6px; font-size: 13px; line-height: 15px; white-space: nowrap; z-index: 6; animation: px-aparece .25s ease-out; max-width: 70%; white-space: normal; text-align: center; }
+.px-globo::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--px-borde); }
+@keyframes px-aparece { from { opacity: 0; transform: translate(-50%, -90%) scale(.8); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+.px-sube { position: absolute; transform: translate(-50%, -50%); font-size: 16px; animation: px-sube 1.4s ease-out forwards; z-index: 6; }
+@keyframes px-sube { 0% { opacity: 0; transform: translate(-50%, -30%); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%); } }
+.px-plata { position: absolute; transform: translate(-50%, -50%); background: #fff; color: #1d7a2e; border: 2px solid #1d7a2e; border-radius: 4px; font-size: 13px; padding: 0 4px; animation: px-sube 1.5s ease-out forwards; z-index: 6; }
+.px-movil { position: absolute; transform: translate(-50%, -100%); transition-property: left, top; transition-timing-function: linear; z-index: 3; }
+.px-movil img { height: 100%; width: auto; }
+.px-pc-alerta { animation: px-late .6s steps(2) 6; }
+.escena.px.tiembla { animation: tiembla-fuerte .45s ease-in-out; }
+
+/* Ventana de mensajes de la PC (pedidos) */
+.px-ventana { border: 3px solid var(--px-borde); border-radius: 6px; overflow: hidden; background: #fff; margin: 8px 0; }
+.px-ventana > .tit { background: var(--px-borde); color: #fff; padding: 2px 10px; display: flex; justify-content: space-between; font-size: 1.05rem; }
+.px-av { display: inline-flex; align-items: flex-end; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #bfe3ff; border: 2px solid var(--px-borde); overflow: hidden; flex: none; }
+.px-av img { height: 40px; image-rendering: pixelated; }
+
+/* Pantalla de la feria y del viaje */
+.px-viaje { position: relative; height: 210px; border: 3px solid var(--px-borde); border-radius: 6px; overflow: hidden; background: linear-gradient(#7ec8ff 0 40%, #7cc36a 40% 52%, #9aa0a8 52% 80%, #7cc36a 80%); }
+.px-viaje::before { content: ''; position: absolute; left: 0; right: 0; top: 66%; border-top: 4px dashed #fff; }
+.px-viaje .txt { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.5rem; color: #fff; text-shadow: 2px 2px 0 var(--px-azul-o); }
+.px-viaje .camina { position: absolute; top: 48%; height: 70px; display: flex; gap: 4px; align-items: flex-end; animation: px-camina 2.6s linear forwards; }
+.px-viaje .camina img { height: 100%; image-rendering: pixelated; }
+@keyframes px-camina { from { left: -30%; } to { left: 105%; } }
+.px-chips { display: flex; gap: 6px; margin: 6px 0; }
+.px-chips span { flex: 1; text-align: center; border: 2px solid var(--px-borde); border-radius: 4px; background: #fff; font-size: 1.05rem; }
+@media (prefers-reduced-motion: reduce) { .px-pj.respira img, .px-maq.trabaja img, .px-vapor, .px-alerta, .px-flecha { animation: none; } .px-viaje .camina { animation-duration: .01s; } }
+.feed li.vida { background: #fff8e6; border-color: var(--px-amar-o); }
+.tarjeta.px-semana { padding: 6px; }
+.tarjeta.px-semana .escena.px { max-height: none; }
+.px-resultado { margin: 8px 0 0; }
+.px-ventana .pedido { gap: 8px; border-top: 2px dashed #ddd; }
+.px-ventana .pedido .info { flex: 1; }
+.px-ventana .pedido .nombre { color: var(--px-azul); font-weight: 400; font-size: 1.1rem; }
+.px-ventana .pedido .detalle { color: var(--px-tinta); font-size: 1rem; }
+.px-maq.prensa img { animation: prensa-golpe .28s ease-in-out; transform-origin: bottom; }

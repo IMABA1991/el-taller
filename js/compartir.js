@@ -69,7 +69,7 @@ const sinHTML = (t) => String(t || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g
 
 // titulo: el logro ("¡Le gané la ciudad a Lelo!"); detalle: una línea con números; lugar: imagen del taller (assets/iso/lugar-*.webp).
 // escena: el SVG del taller como texto (escenaTaller); si no está, se usa el dibujo del lugar vacío.
-export async function tarjetaCompartir({ titulo, detalle = '', taller = '', lugar = 'lugar-casa', escena: svgEscena = null }) {
+export async function tarjetaCompartir({ titulo, detalle = '', taller = '', lugar = 'lugar-casa', escena: svgEscena = null, fondoPixel = null }) {
   const L = 1080;
   const c = document.createElement('canvas');
   c.width = L;
@@ -96,7 +96,7 @@ export async function tarjetaCompartir({ titulo, detalle = '', taller = '', luga
 
   const [logo, escena] = await Promise.all([
     cargarImagen('assets/img/logo.webp'),
-    svgEscena ? escenaComoImagen(svgEscena).then((im) => im || cargarImagen(`assets/iso/${lugar}.webp`)) : cargarImagen(`assets/iso/${lugar}.webp`),
+    fondoPixel ? cargarImagen(fondoPixel) : svgEscena ? escenaComoImagen(svgEscena).then((im) => im || cargarImagen(`assets/iso/${lugar}.webp`)) : cargarImagen(`assets/iso/${lugar}.webp`),
   ]);
   if (logo) ctx.drawImage(logo, 60, 50, 130, 130);
   ctx.fillStyle = '#ffffff';
@@ -131,7 +131,9 @@ export async function tarjetaCompartir({ titulo, detalle = '', taller = '', luga
     let ancho = L - 40;
     let alto = (ancho * escena.height) / escena.width;
     if (alto > libre) { alto = libre; ancho = (alto * escena.width) / escena.height; }
+    ctx.imageSmoothingEnabled = !fondoPixel; // el pixel art se agranda sin suavizar
     ctx.drawImage(escena, (L - ancho) / 2, y + (libre - alto) / 2, ancho, alto);
+    ctx.imageSmoothingEnabled = true;
   }
 
   // Pie: la invitación y el link

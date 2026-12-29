@@ -1850,7 +1850,8 @@ function describirUnidades(cuenta) {
 }
 
 function hacerFeria(e, vendedor = null) {
-  const f = { ingresos: 0, gastos: VENTAS.feria.costoMesa, vendidas: 0, textos: [], linea: '' };
+  // v0.46: llevado y ventas son solo para mostrar la feria (qué llevaste y cada venta); no cambian las cuentas
+  const f = { ingresos: 0, gastos: VENTAS.feria.costoMesa, vendidas: 0, textos: [], linea: '', llevado: { ...e.stock }, ventas: [], vendedor: vendedor?.nombre || null, vendedorGenero: vendedor?.genero || null };
   e.plata -= VENTAS.feria.costoMesa;
   const stockInicial = stockTotal(e);
   // Si va un vendedor, vende con su experiencia en vez de tu curso de ventas
@@ -1867,6 +1868,7 @@ function hacerFeria(e, vendedor = null) {
       e.plata += ingreso;
       f.ingresos += ingreso;
       f.vendidas++;
+      f.ventas.push([id, ingreso]);
     }
     return cuenta;
   };
@@ -1909,6 +1911,7 @@ function hacerFeria(e, vendedor = null) {
       texto = 'Un comerciante quería comprarte todo lo que quedaba... pero no te quedaba nada.';
     }
     f.textos.push({ texto: `${carta.tipo === 'mala' ? '😖' : '🍀'} ${texto}`, tipo: carta.tipo });
+    f.carta = { texto, tipo: carta.tipo };
   }
   f.rep = f.vendidas * REPUTACION.porVenta;
   return f;

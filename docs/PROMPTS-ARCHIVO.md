@@ -262,3 +262,19 @@ Hechos en una conversación de Gemini (Iván, cuenta Plus). El primero salió en
 **`iso-cliente-mujer`** (en la misma conversación):
 
 > Perfecto. Ahora una clienta mujer joven en exactamente el mismo estilo, tamaño, encuadre y pose (cuerpo entero, 3/4 mirando a la derecha): pelo largo atado, campera roja o buzo bordó, jean, zapatillas, y una caja chica envuelta para regalo en las manos. Fondo blanco liso, sin sombra en el piso, sin texto.
+
+
+---
+
+## v0.46 · Pixel art de la ciudad (vista desde arriba, a color)
+
+Todo en una conversación de Gemini de Iván ("Prompt de Pixel Art"). Las piezas se recortan del fondo blanco y se pasan a la grilla de píxeles (la pieza mide 240 x 202). Están en `assets/pixel/`.
+
+- **Taller con el muchacho (referencia de estilo):** "Generá una imagen en pixel art a color estilo juegos de rol de consola portátil de 32 bits de los 2000 (paleta colorida y luminosa, contornos oscuros de 1 píxel, sombreado simple, píxeles nítidos sin antialiasing). Vista cenital: todo visto directamente desde arriba, como un plano de interior de juego de rol por casillas (tiles), sin perspectiva isométrica; solo la pared de arriba se ve un poco de frente. Escena original: una pieza chica de casa convertida en taller de sublimación: piso de madera clara, una alfombra a rayas, una mesa con una prensa para tazas y tazas blancas, un escritorio con computadora, un estante con cajas de cartón, un tablero de corcho con papelitos en la pared de arriba, una ventana, una planta, y una puerta abajo marcada con un felpudo rojo. Un joven de pelo castaño y remera azul parado en el medio, visto desde arriba en estilo personaje de juego. Formato 4:3 apaisado, sin texto ni letras, sin marco."
+- **`lugar-casa`:** la misma pieza vacía, con el lado izquierdo del piso libre (sin personas, sin la mesa con la prensa).
+- **`lugar-chico`:** "un local chico a la calle, VACÍO, listo para un taller de sublimación. Piso de baldosas grises claras, pared de arriba con una vidriera grande con toldo a rayas visto desde adentro y un cartel en blanco, estantes con remeras dobladas y tazas arriba a la izquierda, un mostrador con caja registradora y computadora a la derecha, una planta y un banquito, y una puerta abajo con felpudo rojo."
+- **Retratos (`retrato-tio`, `retrato-lelo`, `retrato-abuela`, `retrato-chuchu`):** el tío (55 años, canoso, bigote, camisa a cuadros roja, pulgar arriba, fondo celeste) y una imagen con los otros tres en el mismo estilo.
+- **Personajes chiquitos (`pj-*`):** el protagonista y la protagonista (remera azul), Lelo (capucha verde), empleado y empleada (delantal azul), cliente y clienta; después el protagonista con el celular, con ropa de salir, durmiendo en la bolsa, de espaldas, Chuchu y el trencito; y la mamá, el hermanito, la novia, el novio, el vecino con el mate y la bicicleta.
+- **Objetos (`maq-tazas`, `maq-gorras`, `cajas-pila`, `caja`, `mesa-feria`):** mesas con la prensa de tazas y la de gorras, cajas y la mesa de feria.
+- **`plaza-feria`:** "Una feria de fin de semana en una plaza de barrio argentina: piso de baldosas de plaza y un camino, césped con árboles en los bordes, un banco de plaza, faroles, y varios puestos de feria con toldos de colores a los costados (con ropa, plantas, artesanías y comida). En el centro, un espacio de puesto VACÍO y libre (sin mesa)."
+- **Íconos de productos (`prod/*`):** no son de Gemini: son los dibujos de siempre achicados a 24 píxeles.

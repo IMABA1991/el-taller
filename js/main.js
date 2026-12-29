@@ -39,6 +39,8 @@ import { sonido, sonidoDeEvento, alternarSonido, sonidoActivo, flotar, contar } 
 import { alternarMusica, musicaActiva, musicaPara, jingle } from './musica.js';
 import { escenaTaller, maquinasDeLaEscena, lugarDe } from './escena.js';
 import { animadorTaller } from './vivo.js';
+import { escenaPixel, usaPixel } from './pixel.js';
+import { animadorPixel, DIA_MIN, DIA_FERIA } from './semana-pixel.js';
 import { tarjetaCompartir, compartirImagen, URL_JUEGO } from './compartir.js';
 import { mapaPais, leyendaMapa, datosMapaSemana, animadorMapa, duracionDiaMapa, mapaSudamerica, mapaMundo } from './mapa.js';
 
@@ -915,7 +917,7 @@ function armarConEscena(e, partes, { pantalla, porDefecto = 'pc', fantasmas = fa
   }
   const lista = vista === 'lista';
   const tarjetaEscena = `<div class="tarjeta">
-      ${escenaTaller(e, { zona: lista ? null : zonaActiva, alertas: lista ? new Set() : alertas, fantasmas: fantasmas && !lista, enPais: enPais(e), interactiva: !lista, contratar: empleadosContratados(e) < cupoEquipo(e) || !e.equipo.empleados.length, ...vivoDeLaEscena(e, pantalla) })}
+      ${(usaPixel(e, enPais(e)) ? escenaPixel : escenaTaller)(e, { zona: lista ? null : zonaActiva, alertas: lista ? new Set() : alertas, fantasmas: fantasmas && !lista, enPais: enPais(e), interactiva: !lista, contratar: empleadosContratados(e) < cupoEquipo(e) || !e.equipo.empleados.length, ...vivoDeLaEscena(e, pantalla) })}
       ${lista ? '' : `<p class="panel-titulo">${zonaActiva === 'vos' && e.genero === 'mujer' ? '🙋‍♀️' : datosZona(zonaActiva).icono} ${datosZona(zonaActiva).nombre}${!e.maquinas[zonaActiva] && MAQUINAS[zonaActiva] ? ' (para comprar)' : ''}<span class="suave" style="font-weight:400;font-size:.85rem">Tocá otra cosa del taller para ver lo suyo.</span></p>`}
       <div class="vista-lista"><button type="button" class="chico" id="vistaBoton">${lista ? '🏠 Ver el taller' : '☰ Ver todo en lista'}</button></div>
     </div>`;
@@ -935,6 +937,7 @@ function vivoDeLaEscena(e, pantalla) {
     for (const [id, n] of Object.entries(plan.producir)) if (n > 0 && PRODUCTOS[id]?.maquina) activas.add(PRODUCTOS[id].maquina);
   }
   const clientes = sabado && !enPais(e) ? Math.ceil((e.semanaEnCurso.pedidos || []).filter((p) => !p.rechazado).length / 4) : 0;
+  if (usaPixel(e, enPais(e))) return { momento: sabado ? 'tarde' : 'dia', activas };
   return { momento: sabado ? 'sabado' : 'domingo', activas, clientes };
 }
 
@@ -1941,6 +1944,7 @@ function pantallaAnimacion(sem) {
   const c = calendario(e.semana);
   // País: de lunes a sábado sale un viaje por región y vuelven los sobres de pedidos; el domingo, descanso.
   const dm = enPais(e) && sem.transporte !== undefined ? datosMapaSemana(e, sem) : null;
+  const pixel = !dm && usaPixel(e, enPais(e)); // v0.46: la ciudad en pixel art, con día y noche
   app.innerHTML = `
     <div class="encabezado">
       <div class="fila"><span class="plata">${plata(e.plata)}</span><span class="fecha">Semana ${e.semana} · ${c.nombreMes}</span></div>
@@ -1948,7 +1952,7 @@ function pantallaAnimacion(sem) {
     </div>
     <div class="dias">${sem.dias.map((d, i) => `<span class="dia" data-dia="${i}">${d.nombre}</span>`).join('')}</div>
     ${dm ? `<div class="tarjeta mapa-semana"><p class="mapa-caption" id="mapaCaption"><strong>Domingo</strong><span>descanso</span></p>
-      <div class="pais-doble"><div class="pd-mapa">${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div><div class="pd-taller">${escenaTaller(e, { enPais: true, momento: 0, vivo: 'tallerVivo', activas: new Set(maquinasDeLaEscena(e, { fantasmas: false }).filter((m) => e.maquinas[m])) })}</div></div></div>` : `<div class="tarjeta taller-semana">${escenaTaller(e, { enPais: false, momento: 0, vivo: 'tallerVivo' })}</div>`}
+      <div class="pais-doble"><div class="pd-mapa">${mapaPais(e, { conCamiones: false, clase: 'mapa-anim' })}</div><div class="pd-taller">${escenaTaller(e, { enPais: true, momento: 0, vivo: 'tallerVivo', activas: new Set(maquinasDeLaEscena(e, { fantasmas: false }).filter((m) => e.maquinas[m])) })}</div></div></div>` : pixel ? '<div class="tarjeta taller-semana px-semana" id="tallerPixel"></div>' : `<div class="tarjeta taller-semana">${escenaTaller(e, { enPais: false, momento: 0, vivo: 'tallerVivo' })}</div>`}
     <div class="tarjeta"><ul class="feed" id="feed"></ul></div>
     <div class="barra-inferior"><div class="contenido">
       <button class="boton secundario" id="saltar">Saltar</button>
@@ -1957,7 +1961,9 @@ function pantallaAnimacion(sem) {
   const feed = document.getElementById('feed');
   const caption = document.getElementById('mapaCaption');
   if (dm) animMapa = animadorMapa(app.querySelector('.mapa-anim'), dm);
-  animTaller = animadorTaller(document.getElementById('tallerVivo'), e, { pais: !!dm });
+  animTaller = pixel
+    ? animadorPixel(document.getElementById('tallerPixel'), e, sem, { alGuardar: () => guardar(e) })
+    : animadorTaller(document.getElementById('tallerVivo'), e, { pais: !!dm });
   const textoDia = (i) => {
     const d = dm.dias[i];
     if (!d.region) return `<strong>${DIAS_LARGOS[i]}</strong><span>descanso</span>`;
@@ -1976,9 +1982,11 @@ function pantallaAnimacion(sem) {
     li.textContent = item.texto;
     feed.appendChild(li);
   };
+  const textosVida = sem.dias.map((d, i) => (pixel ? animTaller?.textoDia?.(i, d.items) : null));
   const terminar = () => {
     frenarAnimacion();
     marcarDia(7);
+    if (pixel) { const tp = document.getElementById('tallerPixel'); if (tp) tp.innerHTML = escenaPixel(e, { momento: 'tarde' }); }
     if (caption) caption.innerHTML = '<strong>Así quedó tu país esta semana</strong><span>colores: reputación de cada local</span>';
     feed.innerHTML = '';
     sem.dias.forEach((d, i) => {
@@ -1986,7 +1994,9 @@ function pantallaAnimacion(sem) {
       titulo.className = 'titulo-dia';
       titulo.textContent = DIAS_LARGOS[i];
       feed.appendChild(titulo);
-      if (!d.items.length) agregar({ texto: 'Sin novedades.', tipo: 'vacio' });
+      const vida = textosVida[i];
+      if (vida) agregar({ texto: vida, tipo: 'vida' });
+      else if (!d.items.length) agregar({ texto: 'Sin novedades.', tipo: 'vacio' });
       d.items.forEach(agregar);
     });
     const barra = app.querySelector('.barra-inferior .contenido');
@@ -1996,10 +2006,12 @@ function pantallaAnimacion(sem) {
   let t = 300;
   sem.dias.forEach((d, i) => {
     const inicioDia = t;
+    // v0.46: en pixel art cada día dura lo suficiente para ver amanecer, día, tarde y noche (y la feria el domingo)
+    const durPixel = pixel ? Math.max(650 + d.items.length * 450, i === 0 && sem.feria ? DIA_FERIA : DIA_MIN) : 0;
     temporizadores.push(setTimeout(() => {
       marcarDia(i);
       if (dm) { caption.innerHTML = textoDia(i); animMapa?.dia(i); }
-      animTaller?.dia(i);
+      animTaller?.dia(i, durPixel, d.items);
       // v0.45: en el país, el taller también se mueve: sale el envío del día y llegan los sobres de los locales
       if (dm) {
         const dd = dm.dias[i];
@@ -2010,14 +2022,18 @@ function pantallaAnimacion(sem) {
       titulo.className = 'titulo-dia';
       titulo.textContent = DIAS_LARGOS[i];
       feed.appendChild(titulo);
-      if (!d.items.length) agregar({ texto: 'Sin novedades.', tipo: 'vacio' });
+      const vida = animTaller?.textoDia?.(i, d.items);
+      if (vida) agregar({ texto: vida, tipo: 'vida' });
+      else if (!d.items.length) agregar({ texto: 'Sin novedades.', tipo: 'vacio' });
     }, t));
     t += 350;
+    const pasoItems = pixel && d.items.length ? Math.max(450, (durPixel - 650) / d.items.length) : 450;
     d.items.forEach((item) => {
       temporizadores.push(setTimeout(() => agregar(item, true), t));
-      t += 450;
+      t += pasoItems;
     });
     t += 300;
+    if (pixel) t = Math.max(t, inicioDia + durPixel);
     if (dm) t = Math.max(t, inicioDia + duracionDiaMapa(dm.dias[i], dm.origen) + 200); // el día espera al vehículo
   });
   temporizadores.push(setTimeout(terminar, t + 400));
@@ -2032,6 +2048,13 @@ function bloqueTercerizadoras(e) {
   return `<div class="terc-elegir" style="margin-top:10px"><p class="suave" style="margin:0 0 6px">Tercerizar: otro taller lo hace por vos, sin horas ni stock. "El resto" son los pedidos que no cubrís con tu stock y lo que vas a producir. Elegí con quién:</p>
     <div class="alterna">${botones}</div>
     <p class="suave" style="margin-top:6px"><strong>${actual.nombre}:</strong> ${actual.frase} Te queda un ${ganancia(actual)} de ganancia. Si le erra, perdés el pedido y el insumo.</p></div>`;
+}
+
+// v0.46: los pedidos como mensajes en la PC (cómo arranca cada mensaje y la cara del cliente)
+const SALUDOS = ['¡Hola! ¿Me hacés {x}?', 'Buenas, quería {x}.', 'Hola, ¿tenés {x}? 🙏', '¿Me podés hacer {x}? Gracias!', 'Hola! Necesito {x} para el finde.', 'Buen día, te encargo {x}.'];
+function avatarCliente(nombre) {
+  const fem = /a$/i.test(String(nombre).trim().split(' ')[0]);
+  return `<span class="px-av"><img src="assets/pixel/pj-cliente-${fem ? 'mujer' : 'hombre'}.png" alt=""></span>`;
 }
 
 // ---------- Paso 2: pedidos y producción ----------
@@ -2076,12 +2099,13 @@ function pantallaPedidos() {
   const faltanDe = (id) => Math.max(0, pedidas[id] + empresa[id] + (id === 'combo' ? combos : 0) + (id === 'traje' && enMision(e) ? e.espacio.trajes : 0) - e.stock[id] - plan.producir[id]);
   const maqs = maquinasDeLaEscena(e, { fantasmas: false });
   const empresas = bloqueEmpresas(e);
+  const pixelPC = usaPixel(e, enPais(e)); // v0.46: en pixel art los pedidos se ven como mensajes en la PC
   const partes = [
     { arriba: true, html: aviso ? `<div class="tarjeta tio"><p>${aviso}</p></div>` : '' },
     { zona: 'pc', html: sem.eventos.length ? `<div class="tarjeta"><ul class="eventos">${sem.eventos.map((ev) => `<li class="${ev.tipo}">${ev.texto}</li>`).join('')}</ul></div>` : '' },
     { zona: 'pc', html: `<div class="tarjeta sec-trabajo">
-      <h2>Pedidos de la semana (${enPais(e) ? sem.pedidos.filter((p) => !p.rechazado).length : `${clientesDeLaSemana({ pedidos: sem.pedidos.filter((p) => !p.rechazado) }).length} clientes`})</h2>
-      ${enPais(e) ? htmlPedidosPais(e, sem, precio, costoTerc) : sem.pedidos.length ? clientesDeLaSemana(sem).map((g) => {
+      ${pixelPC ? `<div class="px-ventana"><div class="tit"><span>💬 Mensajes · Instagram y Marketplace</span><span>(${clientesDeLaSemana({ pedidos: sem.pedidos.filter((p) => !p.rechazado) }).length})</span></div><div style="padding:0 10px">` : `<h2>Pedidos de la semana (${enPais(e) ? sem.pedidos.filter((p) => !p.rechazado).length : `${clientesDeLaSemana({ pedidos: sem.pedidos.filter((p) => !p.rechazado) }).length} clientes`})</h2>`}
+      ${enPais(e) ? htmlPedidosPais(e, sem, precio, costoTerc) : sem.pedidos.length ? clientesDeLaSemana(sem).map((g, gi) => {
         const activas = g.lineas.filter((p) => !p.rechazado);
         const terc = g.lineas.filter((p) => p.tercerizado);
         const rechazado = !activas.length;
@@ -2092,15 +2116,17 @@ function pantallaPedidos() {
         const marcado = activas.length && activas.every((p) => seleccionTerc?.has(p.id));
         return `
         <div class="pedido ${rechazado ? 'rechazado' : ''}">
+          ${pixelPC ? avatarCliente(g.cliente) : ''}
           <div class="info">
             <div class="nombre">${capitalizarTexto(g.cliente)}</div>
-            <div class="detalle">${listaConY(items)} · ${plata(total)}${estado}</div>
+            <div class="detalle">${pixelPC ? `${SALUDOS[gi % SALUDOS.length].replace('{x}', listaConY(items))}<br>` : `${listaConY(items)} · `}${plata(total)}${estado}</div>
           </div>
           <div class="acciones-pedido">
             ${seleccionTerc && !rechazado ? `<label class="marcar"><input type="checkbox" data-marcar-cliente="${g.id}" ${marcado ? 'checked' : ''}> ${plata(activas.reduce((t, p) => t + costoTerc(p), 0))}</label>`
               : terc.length && terc.length === activas.length ? '' : `<button class="chico" data-rechazar-cliente="${g.id}">${rechazado ? 'Aceptar' : 'Rechazar'}</button>`}
           </div>        </div>`;
       }).join('') : '<p class="suave">No llegaron pedidos. Probá con más horas de publicidad la semana que viene.</p>'}
+      ${pixelPC ? '</div></div>' : ''}
       ${e.mejorDeLaCiudad && sem.pedidos.some((p) => !p.rechazado) ? (seleccionTerc
         ? `<div class="alterna" style="margin-top:8px"><button class="chico activo" id="tercConfirmar">Tercerizar marcados (${seleccionTerc.size})</button><button class="chico" id="tercCancelar">Cancelar</button></div>`
         : `<div class="alterna" style="margin-top:8px"><button class="chico" id="tercTodo">Tercerizar todo</button><button class="chico" id="tercResto">Tercerizar el resto</button><button class="chico" id="tercElegir">Elegir cuáles</button>${sem.pedidos.some((p) => p.tercerizado) ? '<button class="chico" id="tercNada">No tercerizar nada</button>' : ''}</div>`) : ''}
@@ -2553,7 +2579,8 @@ function conectarCompartir(titulo) {
     const detalle = e ? `Semana ${Math.max(1, e.semana - 1)} (${c.nombreMes.toLowerCase()}${c.anio > 1 ? `, año ${c.anio}` : ''}) · ${e.totales?.vendidas ? `${fmt(e.totales.vendidas)} productos vendidos` : `${plata(e.plata)} en la caja`}` : '';
     try {
       const escena = e ? escenaTaller(e, { enPais: enPais(e), activas: new Set(maquinasDeLaEscena(e, { fantasmas: false }).filter((m) => e.maquinas[m])), momento: 'domingo' }) : null;
-      const blob = await tarjetaCompartir({ titulo: tituloLimpio, detalle, taller: e?.nombreTaller || '', lugar: lugarDe(e), escena });
+      const fondoPixel = usaPixel(e, enPais(e)) ? `assets/pixel/lugar-${e.local === 'chico' ? 'chico' : 'casa'}.png` : null;
+      const blob = await tarjetaCompartir({ titulo: tituloLimpio, detalle, taller: e?.nombreTaller || '', lugar: lugarDe(e), escena, fondoPixel });
       const r = await compartirImagen(blob, `${tituloLimpio.replace(/\s*[🏆🌍]$/u, '')} en El Taller. ¿Me superás?`);
       if (aviso) aviso.textContent = r;
     } catch {
